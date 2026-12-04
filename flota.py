@@ -181,7 +181,7 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual):
 
     taxistas = conn.execute(
         """
-        SELECT id, nombre, fecha_ingreso
+        SELECT id, nombre, telefono_whatsapp, fecha_ingreso
         FROM Taxistas
         WHERE dueno_id = ? AND activo = 1
         ORDER BY nombre
@@ -240,6 +240,7 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual):
         panel.append(
             {
                 "nombre": taxista["nombre"],
+                "telefono_whatsapp": taxista["telefono_whatsapp"],
                 "deuda": calcular_deuda(conn, taxista["id"], fecha_actual),
                 "dias": dias,
             }
