@@ -54,3 +54,11 @@
     *   **Tarea:** Adición de pruebas unitarias para AC06, AC08 y AC09 (validación de paz y salvo, solicitud exitosa y fecha inválida).
     *   **Evidencia:** Archivo `tests/test_flota.py` actualizado con 7 pruebas en verde.
     *   **Commit:** `[OPENCODE/COPILOT] Implementación de validación Paz y Salvo y solicitud de domingo libre`
+    ### Fase 5: Finalización de la Lógica de Negocio
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de `aprobar_domingo` (validación de permisos y paz y salvo) y `obtener_panel_calendario` (generación de estados semanales verde/rojo/libre por taxista).
+    *   **Evidencia:** Código completo en `flota.py`.
+*   **Agente:** Copilot (VS Code)
+    *   **Tarea:** Reestructuración y adición de pruebas unitarias para AC06, AC08, AC09, AC11 y AC12. Organización del archivo de pruebas para seguir el orden numérico de los criterios.
+    *   **Evidencia:** `tests/test_flota.py` con 9 pruebas ejecutadas y pasando en verde.
+    *   **Commit:** `[OPENCODE/COPILOT] Implementación final de flota.py...`
