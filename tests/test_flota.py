@@ -172,6 +172,21 @@ class TestFlota(unittest.TestCase):
         self.assertIn("paz y salvo", str(ctx.exception))
         self.assertEqual(self._estado_solicitud(solicitud_id), "PENDIENTE")
 
+    def test_panel_incluye_telefono_whatsapp(self):
+        self.conn.execute(
+            "UPDATE Taxistas SET telefono_whatsapp = ? WHERE id = ?",
+            ("50761234567", self.taxista_id),
+        )
+
+        panel = flota.obtener_panel_calendario(self.conn, self.dueno_id, LUNES)
+        otro_panel = flota.obtener_panel_calendario(self.conn, self.otro_dueno_id, LUNES)
+
+        self.assertEqual(len(panel), 1)
+        self.assertEqual(panel[0]["nombre"], "Juan Perez")
+        self.assertEqual(panel[0]["telefono_whatsapp"], "50761234567")
+        self.assertEqual(len(panel[0]["dias"]), 7)
+        self.assertIsNone(otro_panel[0]["telefono_whatsapp"])
+
 
 if __name__ == "__main__":
     unittest.main()
