@@ -130,9 +130,119 @@ def solicitar_domingo(conn, taxista_id, fecha_domingo):
 
 def aprobar_domingo(conn, usuario_id, solicitud_id):
     """Aprueba una solicitud de domingo si el taxista está en paz y salvo."""
-    pass
+    solicitud = conn.execute(
+        """
+        SELECT s.taxista_id, s.fecha_domingo, t.dueno_id AS taxista_dueno_id
+        FROM SolicitudesDomingo s
+        JOIN Taxistas t ON t.id = s.taxista_id
+        WHERE s.id = ?
+        """,
+        (solicitud_id,),
+    ).fetchone()
+    if solicitud is None:
+        raise ValueError("Solicitud no encontrada.")
+
+    usuario = conn.execute(
+        "SELECT dueno_id FROM Usuarios WHERE id = ?", (usuario_id,)
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("Usuario no encontrado.")
+
+    if usuario["dueno_id"] != solicitud["taxista_dueno_id"]:
+        raise ValueError("Permiso denegado: la solicitud no pertenece a su flota.")
+
+    domingo = datetime.strptime(solicitud["fecha_domingo"], "%Y-%m-%d").date()
+    lunes = domingo - timedelta(days=6)
+    if not esta_paz_y_salvo(conn, solicitud["taxista_id"], lunes.isoformat()):
+        raise ValueError("El taxista no está paz y salvo: debe pagar sus deudas primero.")
+
+    conn.execute(
+        """
+        UPDATE SolicitudesDomingo
+        SET estado = 'APROBADA',
+            paz_y_salvo_verificado = 1,
+            resuelta_por = ?,
+            fecha_resolucion = date('now')
+        WHERE id = ?
+        """,
+        (usuario_id, solicitud_id),
+    )
+    conn.commit()
+    return True
 
 
 def obtener_panel_calendario(conn, dueno_id, fecha_actual):
     """Devuelve el estado del calendario de la flota del dueño a la fecha indicada."""
-    pass
+    fecha = datetime.strptime(fecha_actual, "%Y-%m-%d").date()
+    lunes = fecha - timedelta(days=fecha.weekday())
+    nombres_dias = [
+        "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo",
+    ]
+
+    taxistas = conn.execute(
+        """
+        SELECT id, nombre, fecha_ingreso
+        FROM Taxistas
+        WHERE dueno_id = ? AND activo = 1
+        ORDER BY nombre
+        """,
+        (dueno_id,),
+    ).fetchall()
+
+    cuotas = conn.execute(
+        """
+        SELECT monto, vigente_desde
+        FROM HistorialCuotas
+        WHERE dueno_id = ?
+        ORDER BY vigente_desde ASC, id ASC
+        """,
+        (dueno_id,),
+    ).fetchall()
+
+    panel = []
+    for taxista in taxistas:
+        pagos = conn.execute(
+            """
+            SELECT fecha_cuota, SUM(monto) AS total
+            FROM Pagos
+            WHERE taxista_id = ? AND fecha_cuota BETWEEN ? AND ?
+            GROUP BY fecha_cuota
+            """,
+            (taxista["id"], lunes.isoformat(), (lunes + timedelta(days=6)).isoformat()),
+        ).fetchall()
+        pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+
+        solicitudes = conn.execute(
+            """
+            SELECT fecha_domingo
+            FROM SolicitudesDomingo
+            WHERE taxista_id = ? AND estado = 'APROBADA' AND fecha_domingo BETWEEN ? AND ?
+            """,
+            (taxista["id"], lunes.isoformat(), (lunes + timedelta(days=6)).isoformat()),
+        ).fetchall()
+        dias_libres = {fila["fecha_domingo"] for fila in solicitudes}
+
+        ingreso = datetime.strptime(taxista["fecha_ingreso"], "%Y-%m-%d").date()
+        dias = {}
+        for i, nombre_dia in enumerate(nombres_dias):
+            dia = lunes + timedelta(days=i)
+            clave = dia.isoformat()
+
+            if clave in dias_libres:
+                dias[nombre_dia] = "libre"
+            elif dia < ingreso:
+                dias[nombre_dia] = "verde"
+            else:
+                cuota = _cuota_vigente(cuotas, dia) if dia.weekday() <= 5 else 0.0
+                pagado = pagos_por_dia.get(clave, 0.0)
+                dias[nombre_dia] = "verde" if pagado >= cuota else "rojo"
+
+        panel.append(
+            {
+                "nombre": taxista["nombre"],
+                "deuda": calcular_deuda(conn, taxista["id"], fecha_actual),
+                "dias": dias,
+            }
+        )
+
+    return panel

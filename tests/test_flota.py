@@ -7,11 +7,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db
 import flota
 
-# Semana de referencia: lunes 2026-11-30 a jueves 2026-12-03
+# Semana de referencia: lunes 2026-11-30 a domingo 2026-12-06
 LUNES = "2026-11-30"
 MARTES = "2026-12-01"
 MIERCOLES = "2026-12-02"
 JUEVES = "2026-12-03"
+VIERNES = "2026-12-04"
+SABADO = "2026-12-05"
+DOMINGO = "2026-12-06"
 CUOTA = 20.0
 
 
@@ -27,6 +30,11 @@ class TestFlota(unittest.TestCase):
             "INSERT INTO Usuarios (dueno_id, nombre_usuario, contrasena_hash, rol) "
             "VALUES (?, ?, ?, 'COBRADOR')",
             (self.dueno_id, "cobrador1", "hash"),
+        )
+        self.usuario_dueno_id = self._insertar(
+            "INSERT INTO Usuarios (dueno_id, nombre_usuario, contrasena_hash, rol) "
+            "VALUES (?, ?, ?, 'DUENO')",
+            (self.dueno_id, "dueno1", "hash"),
         )
         self.taxista_id = self._insertar(
             "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso) VALUES (?, ?, ?, ?)",
@@ -50,6 +58,7 @@ class TestFlota(unittest.TestCase):
     def tearDown(self):
         self.conn.close()
 
+    # --- Métodos Auxiliares ---
     def _insertar(self, sql, params):
         cursor = self.conn.execute(sql, params)
         self.conn.commit()
@@ -65,6 +74,20 @@ class TestFlota(unittest.TestCase):
             (self.taxista_id, self.cobrador_id, fecha, monto),
         )
 
+    def _solicitar_domingo(self):
+        flota.solicitar_domingo(self.conn, self.taxista_id, DOMINGO)
+        fila = self.conn.execute(
+            "SELECT id FROM SolicitudesDomingo WHERE taxista_id = ? AND fecha_domingo = ?",
+            (self.taxista_id, DOMINGO),
+        ).fetchone()
+        return fila["id"]
+
+    def _estado_solicitud(self, solicitud_id):
+        return self.conn.execute(
+            "SELECT estado FROM SolicitudesDomingo WHERE id = ?", (solicitud_id,)
+        ).fetchone()["estado"]
+
+    # --- Pruebas de Aceptación ---
     def test_ac01_registrar_pago_exitoso(self):
         resultado = flota.registrar_pago(
             self.conn, self.cobrador_id, self.taxista_id, LUNES, CUOTA
@@ -105,6 +128,49 @@ class TestFlota(unittest.TestCase):
 
         # Faltan 8 del miércoles (pago parcial) y 20 del jueves (sin pago)
         self.assertEqual(deuda, (CUOTA - 12.0) + CUOTA)
+
+    def test_ac06_paz_y_salvo_exitoso(self):
+        for dia in (LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO):
+            self._pagar(dia)
+
+        self.assertTrue(flota.esta_paz_y_salvo(self.conn, self.taxista_id, LUNES))
+
+    def test_ac08_solicitar_domingo(self):
+        resultado = flota.solicitar_domingo(self.conn, self.taxista_id, DOMINGO)
+
+        self.assertTrue(resultado)
+        solicitudes = self.conn.execute("SELECT * FROM SolicitudesDomingo").fetchall()
+        self.assertEqual(len(solicitudes), 1)
+        self.assertEqual(solicitudes[0]["taxista_id"], self.taxista_id)
+        self.assertEqual(solicitudes[0]["fecha_domingo"], DOMINGO)
+        self.assertEqual(solicitudes[0]["estado"], "PENDIENTE")
+
+    def test_ac09_solicitar_domingo_fecha_invalida(self):
+        with self.assertRaises(ValueError) as ctx:
+            flota.solicitar_domingo(self.conn, self.taxista_id, MIERCOLES)
+
+        self.assertIn("domingo", str(ctx.exception))
+        total = self.conn.execute("SELECT COUNT(*) FROM SolicitudesDomingo").fetchone()[0]
+        self.assertEqual(total, 0)
+
+    def test_ac11_aprobar_domingo_exitoso(self):
+        for dia in (LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO):
+            self._pagar(dia)
+        solicitud_id = self._solicitar_domingo()
+
+        resultado = flota.aprobar_domingo(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertTrue(resultado)
+        self.assertEqual(self._estado_solicitud(solicitud_id), "APROBADA")
+
+    def test_ac12_aprobar_domingo_sin_paz_y_salvo(self):
+        solicitud_id = self._solicitar_domingo()
+
+        with self.assertRaises(ValueError) as ctx:
+            flota.aprobar_domingo(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertIn("paz y salvo", str(ctx.exception))
+        self.assertEqual(self._estado_solicitud(solicitud_id), "PENDIENTE")
 
 
 if __name__ == "__main__":
