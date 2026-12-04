@@ -69,3 +69,17 @@
     *   **Tarea:** Creación de un script MCP de solo lectura que extrae el esquema de la base de datos SQLite a un archivo JSON (`esquema_bd.json`).
     *   **Evidencia:** `mcp_server/server.py` y `mcp_server/esquema_bd.json` generados y ejecutados con éxito.
     *   **Commit:** `[OPENCODE] Implementación del servidor MCP de solo lectura`
+
+  ### Fase 7: Interfaz Web y Calendario LED
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Creación del servidor HTTP nativo (`app.py`) y diseño de la interfaz web inicial (`static/index.html`) con panel de LEDs (verde/rojo) y botón de WhatsApp.
+    *   **Evidencia:** Código de `app.py` y `index.html` generado.
+    *   **Commit:** `[OPENCODE] Implementación de App Web completa...`
+
+### Fase 8: Datos de Prueba y Limpieza del Repositorio
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** 
+        1. Generación de script de población de datos (`poblar_demo.py`) para simular taxistas con deudas y al día.
+        2. Limpieza del repositorio: creación del archivo `.gitignore` en la raíz, eliminación de archivos temporales y ejecución del `git push` final.
+    *   **Evidencia:** Base de datos poblada exitosamente, `.gitignore` configurado y repositorio sincronizado con GitHub.
+    *   **Commit:** `[OPENCODE] Implementación de App Web completa...`
