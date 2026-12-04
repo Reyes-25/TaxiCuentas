@@ -300,7 +300,6 @@
 
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-    const WHATSAPP = "123456789";
     const contenedor = document.getElementById("tarjetas");
 
     function formatearDinero(valor) {
@@ -368,9 +367,10 @@
 
       if (tieneDeuda) {
         const mensaje = `Hola ${taxista.nombre || ""}, le recordamos que tiene una deuda pendiente de ${formatearDinero(deuda)} con la flota. Por favor realice su pago.`;
+        const telefono = (taxista.telefono_whatsapp || "").replace(/\D/g, "");
         const enlace = document.createElement("a");
         enlace.className = "recordatorio";
-        enlace.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+        enlace.href = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
         enlace.target = "_blank";
         enlace.rel = "noopener noreferrer";
         enlace.textContent = "Recordar por WhatsApp";
