@@ -1,14 +1,94 @@
+from datetime import datetime, timedelta
+
 from db import get_connection
+
+
+def _cuota_vigente(cuotas, dia):
+    """Devuelve el monto de cuota vigente para un día según el historial."""
+    monto = 0.0
+    for fila in cuotas:
+        if datetime.strptime(fila["vigente_desde"], "%Y-%m-%d").date() <= dia:
+            monto = fila["monto"]
+        else:
+            break
+    return monto
 
 
 def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
     """Registra un pago de cuota, validando que el taxista pertenezca a la flota del usuario."""
-    pass
+    if monto is None or monto <= 0:
+        raise ValueError("El monto del pago debe ser mayor a cero.")
+
+    usuario = conn.execute(
+        "SELECT dueno_id FROM Usuarios WHERE id = ?", (usuario_id,)
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("Usuario no encontrado.")
+
+    taxista = conn.execute(
+        "SELECT dueno_id FROM Taxistas WHERE id = ?", (taxista_id,)
+    ).fetchone()
+    if taxista is None:
+        raise ValueError("Taxista no encontrado.")
+
+    if usuario["dueno_id"] != taxista["dueno_id"]:
+        raise ValueError("Permiso denegado: el taxista no pertenece a la flota del usuario.")
+
+    conn.execute(
+        """
+        INSERT INTO Pagos (taxista_id, registrado_por, fecha_cuota, monto)
+        VALUES (?, ?, ?, ?)
+        """,
+        (taxista_id, usuario_id, fecha_cuota, monto),
+    )
+    conn.commit()
+    return True
 
 
 def calcular_deuda(conn, taxista_id, fecha_actual):
     """Calcula la deuda pendiente del taxista a la fecha indicada."""
-    pass
+    taxista = conn.execute(
+        "SELECT dueno_id, fecha_ingreso FROM Taxistas WHERE id = ?", (taxista_id,)
+    ).fetchone()
+    if taxista is None:
+        raise ValueError("Taxista no encontrado.")
+
+    inicio = datetime.strptime(taxista["fecha_ingreso"], "%Y-%m-%d").date()
+    fin = datetime.strptime(fecha_actual, "%Y-%m-%d").date()
+    if fin < inicio:
+        return 0.0
+
+    cuotas = conn.execute(
+        """
+        SELECT monto, vigente_desde
+        FROM HistorialCuotas
+        WHERE dueno_id = ?
+        ORDER BY vigente_desde ASC, id ASC
+        """,
+        (taxista["dueno_id"],),
+    ).fetchall()
+
+    pagos = conn.execute(
+        """
+        SELECT fecha_cuota, SUM(monto) AS total
+        FROM Pagos
+        WHERE taxista_id = ? AND fecha_cuota BETWEEN ? AND ?
+        GROUP BY fecha_cuota
+        """,
+        (taxista_id, inicio.isoformat(), fin.isoformat()),
+    ).fetchall()
+    pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+
+    total_deuda = 0.0
+    dia = inicio
+    while dia <= fin:
+        if dia.weekday() <= 5:
+            cuota = _cuota_vigente(cuotas, dia)
+            pagado = pagos_por_dia.get(dia.isoformat(), 0.0)
+            total_deuda += max(cuota - pagado, 0.0)
+        dia += timedelta(days=1)
+
+    return total_deuda
 
 
 def esta_paz_y_salvo(conn, taxista_id, fecha_lunes):
