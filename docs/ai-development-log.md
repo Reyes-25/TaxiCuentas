@@ -38,3 +38,19 @@
     *   **Tarea:** Redacción de los Criterios de Aceptación (AC01-AC14) basados en las funciones creadas.
     *   **Evidencia:** Documento `docs/specs/acceptance-criteria.md`.
     *   **Commit:** `[CLAUDE] Criterios de Aceptación técnicos (AC01-AC14)`.
+    ### Fase 3: Implementación de Lógica y Pruebas Unitarias
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de las funciones `registrar_pago` (validación de permisos y monto) y `calcular_deuda` (cálculo de días laborables e historial de cuotas).
+    *   **Evidencia:** Código implementado en `flota.py`.
+    *   **Commit:** `[OPENCODE/COPILOT] Implementación de registrar_pago y calcular_deuda...`
+*   **Agente:** Copilot (VS Code)
+    *   **Tarea:** Generación de pruebas unitarias (AC01, AC02, AC04) usando SQLite en memoria.
+    *   **Evidencia:** Archivo `tests/test_flota.py` con 4 tests pasando en verde.
+    ### Fase 4: Reglas de Negocio - Domingo Libre y Paz y Salvo
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de la lógica para `esta_paz_y_salvo` (verificación de deuda semanal de L-S) y `solicitar_domingo` (validación de fecha dominical y manejo de duplicados con `IntegrityError`).
+    *   **Evidencia:** Funciones implementadas en `flota.py`.
+*   **Agente:** Copilot (VS Code)
+    *   **Tarea:** Adición de pruebas unitarias para AC06, AC08 y AC09 (validación de paz y salvo, solicitud exitosa y fecha inválida).
+    *   **Evidencia:** Archivo `tests/test_flota.py` actualizado con 7 pruebas en verde.
+    *   **Commit:** `[OPENCODE/COPILOT] Implementación de validación Paz y Salvo y solicitud de domingo libre`

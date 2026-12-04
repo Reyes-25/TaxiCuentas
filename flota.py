@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timedelta
 
 from db import get_connection
@@ -93,12 +94,38 @@ def calcular_deuda(conn, taxista_id, fecha_actual):
 
 def esta_paz_y_salvo(conn, taxista_id, fecha_lunes):
     """Indica si el taxista tiene pagadas todas sus cuotas de lunes a sábado en la semana dada."""
-    pass
+    lunes = datetime.strptime(fecha_lunes, "%Y-%m-%d").date()
+    if lunes.weekday() != 0:
+        raise ValueError("La fecha indicada no es un lunes.")
+
+    sabado = lunes + timedelta(days=5)
+    return calcular_deuda(conn, taxista_id, sabado.isoformat()) == 0.0
 
 
 def solicitar_domingo(conn, taxista_id, fecha_domingo):
     """Crea una solicitud de domingo libre, verificando que la fecha sea domingo y no esté duplicada."""
-    pass
+    fecha = datetime.strptime(fecha_domingo, "%Y-%m-%d").date()
+    if fecha.weekday() != 6:
+        raise ValueError("La fecha indicada no es un domingo.")
+
+    try:
+        conn.execute(
+            """
+            INSERT INTO SolicitudesDomingo (taxista_id, fecha_domingo, estado)
+            VALUES (?, ?, 'PENDIENTE')
+            """,
+            (taxista_id, fecha_domingo),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as exc:
+        conn.rollback()
+        if "UNIQUE" in str(exc).upper():
+            raise ValueError(
+                "Ya existe una solicitud de domingo para ese taxista y fecha."
+            ) from exc
+        raise
+
+    return True
 
 
 def aprobar_domingo(conn, usuario_id, solicitud_id):
