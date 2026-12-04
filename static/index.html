@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TAXICUENTAS - Panel de Flota</title>
+  <style>
+    :root {
+      --fondo: #080b10;
+      --panel: #12161d;
+      --panel-borde: #242b36;
+      --texto: #e8edf4;
+      --texto-suave: #8b97a8;
+      --verde: #39ff88;
+      --rojo: #ff3b4e;
+      --azul: #35a7ff;
+      --amarillo: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--texto);
+      background:
+        radial-gradient(circle at top left, #14243a 0, transparent 35%),
+        radial-gradient(circle at bottom right, #1b1230 0, transparent 35%),
+        var(--fondo);
+      padding: 24px;
+    }
+
+    .contenedor {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      padding: 20px 24px;
+      background: rgba(18, 22, 29, 0.82);
+      border: 1px solid var(--panel-borde);
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 2.4vw, 2rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 span {
+      color: var(--verde);
+      text-shadow: 0 0 12px rgba(57, 255, 136, 0.55);
+    }
+
+    .estado-servidor {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--texto-suave);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pulso {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--verde);
+      box-shadow: 0 0 8px var(--verde), 0 0 18px rgba(57, 255, 136, 0.7);
+      animation: pulso 1.8s infinite;
+    }
+
+    @keyframes pulso {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.78); }
+    }
+
+    .tarjetas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .tarjeta {
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+      background: linear-gradient(160deg, #1a2029, #10141a);
+      border: 1px solid var(--panel-borde);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .tarjeta::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--verde), transparent);
+      opacity: 0.7;
+    }
+
+    .tarjeta-cabecera {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .nombre {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .deuda {
+      margin-top: 6px;
+      color: var(--texto-suave);
+      font-size: 0.9rem;
+    }
+
+    .deuda strong {
+      display: block;
+      margin-top: 2px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1.35rem;
+      color: var(--amarillo);
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+    }
+
+    .deuda strong.cero {
+      color: var(--verde);
+      text-shadow: 0 0 10px rgba(57, 255, 136, 0.35);
+    }
+
+    .leds {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .led {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 4px;
+      background: #0b0f14;
+      border: 1px solid #202733;
+      border-radius: 10px;
+    }
+
+    .led-luz {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #2a3039;
+      border: 1px solid #3a424f;
+      transition: transform 0.2s ease;
+    }
+
+    .led:hover .led-luz {
+      transform: scale(1.12);
+    }
+
+    .led.verde .led-luz {
+      background: var(--verde);
+      border-color: #a8ffc9;
+      box-shadow: 0 0 8px var(--verde), 0 0 18px rgba(57, 255, 136, 0.75);
+    }
+
+    .led.rojo .led-luz {
+      background: var(--rojo);
+      border-color: #ffb3ba;
+      box-shadow: 0 0 8px var(--rojo), 0 0 18px rgba(255, 59, 78, 0.75);
+    }
+
+    .led.libre .led-luz {
+      background: var(--azul);
+      border-color: #b3dcff;
+      box-shadow: 0 0 8px var(--azul), 0 0 18px rgba(53, 167, 255, 0.75);
+    }
+
+    .led-nombre {
+      font-size: 0.62rem;
+      color: var(--texto-suave);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .recordatorio {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 10px 14px;
+      color: #07110c;
+      background: linear-gradient(180deg, #48ff96, #22c96a);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 14px rgba(57, 255, 136, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .recordatorio:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 22px rgba(57, 255, 136, 0.55);
+    }
+
+    .recordatorio::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #07110c;
+    }
+
+    .mensaje {
+      grid-column: 1 / -1;
+      padding: 36px;
+      text-align: center;
+      color: var(--texto-suave);
+      background: rgba(18, 22, 29, 0.7);
+      border: 1px dashed var(--panel-borde);
+      border-radius: 16px;
+    }
+
+    .mensaje.error {
+      color: #ffc5cb;
+      border-color: rgba(255, 59, 78, 0.5);
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 14px;
+      }
+
+      header {
+        padding: 16px;
+      }
+
+      .tarjeta {
+        padding: 16px;
+      }
+
+      .leds {
+        gap: 5px;
+      }
+
+      .led {
+        padding: 8px 2px;
+      }
+
+      .led-luz {
+        width: 18px;
+        height: 18px;
+      }
+
+      .led-nombre {
+        font-size: 0.52rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <header>
+      <h1>TAXICUENTAS <span>Panel de Flota</span></h1>
+      <div class="estado-servidor">
+        <span class="pulso"></span>
+        <span>Sistema en linea</span>
+      </div>
+    </header>
+
+    <section id="tarjetas" class="tarjetas" aria-live="polite">
+      <div class="mensaje">Cargando datos de la flota...</div>
+    </section>
+  </main>
+
+  <script>
+    const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+    const WHATSAPP = "123456789";
+    const contenedor = document.getElementById("tarjetas");
+
+    function formatearDinero(valor) {
+      return new Intl.NumberFormat("es-PA", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2
+      }).format(Number(valor) || 0);
+    }
+
+    function crearLed(dia, estado) {
+      const led = document.createElement("div");
+      led.className = `led ${estado || ""}`;
+      led.title = `${dia}: ${estado === "verde" ? "pagado" : estado === "rojo" ? "deuda" : estado === "libre" ? "domingo libre" : "sin datos"}`;
+
+      const luz = document.createElement("div");
+      luz.className = "led-luz";
+
+      const nombre = document.createElement("span");
+      nombre.className = "led-nombre";
+      nombre.textContent = dia.slice(0, 3);
+
+      led.appendChild(luz);
+      led.appendChild(nombre);
+      return led;
+    }
+
+    function crearTarjeta(taxista) {
+      const deuda = Number(taxista.deuda) || 0;
+      const dias = taxista.dias || {};
+      const tieneDeuda = DIAS.some((dia) => dias[dia] === "rojo") || deuda > 0;
+
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "tarjeta";
+
+      const cabecera = document.createElement("div");
+      cabecera.className = "tarjeta-cabecera";
+
+      const informacion = document.createElement("div");
+      const nombre = document.createElement("h2");
+      nombre.className = "nombre";
+      nombre.textContent = taxista.nombre || "Taxista sin nombre";
+
+      const textoDeuda = document.createElement("p");
+      textoDeuda.className = "deuda";
+      textoDeuda.textContent = "Deuda actual";
+
+      const monto = document.createElement("strong");
+      monto.className = deuda === 0 ? "cero" : "";
+      monto.textContent = formatearDinero(deuda);
+
+      textoDeuda.appendChild(monto);
+      informacion.appendChild(nombre);
+      informacion.appendChild(textoDeuda);
+      cabecera.appendChild(informacion);
+
+      const leds = document.createElement("div");
+      leds.className = "leds";
+      DIAS.forEach((dia) => {
+        leds.appendChild(crearLed(dia, dias[dia]));
+      });
+
+      tarjeta.appendChild(cabecera);
+      tarjeta.appendChild(leds);
+
+      if (tieneDeuda) {
+        const mensaje = `Hola ${taxista.nombre || ""}, le recordamos que tiene una deuda pendiente de ${formatearDinero(deuda)} con la flota. Por favor realice su pago.`;
+        const enlace = document.createElement("a");
+        enlace.className = "recordatorio";
+        enlace.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        enlace.textContent = "Recordar por WhatsApp";
+        tarjeta.appendChild(enlace);
+      }
+
+      return tarjeta;
+    }
+
+    function mostrarMensaje(texto, esError = false) {
+      contenedor.innerHTML = "";
+      const mensaje = document.createElement("div");
+      mensaje.className = esError ? "mensaje error" : "mensaje";
+      mensaje.textContent = texto;
+      contenedor.appendChild(mensaje);
+    }
+
+    async function cargarPanel() {
+      try {
+        const respuesta = await fetch("/api/panel");
+        if (!respuesta.ok) {
+          throw new Error(`Error del servidor: ${respuesta.status}`);
+        }
+
+        const taxistas = await respuesta.json();
+        if (!Array.isArray(taxistas) || taxistas.length === 0) {
+          mostrarMensaje("No hay taxistas activos para mostrar.");
+          return;
+        }
+
+        contenedor.innerHTML = "";
+        taxistas.forEach((taxista) => {
+          contenedor.appendChild(crearTarjeta(taxista));
+        });
+      } catch (error) {
+        mostrarMensaje(`No se pudo cargar el panel: ${error.message}`, true);
+      }
+    }
+
+    cargarPanel();
+  </script>
+</body>
+</html>
