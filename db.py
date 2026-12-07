@@ -78,6 +78,21 @@ CREATE TABLE IF NOT EXISTS HistorialCuotas (
     FOREIGN KEY (modificado_por) REFERENCES Usuarios(id)
 );
 
+CREATE TABLE IF NOT EXISTS SolicitudesAbono (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    taxista_id INTEGER NOT NULL,
+    cobrador_id INTEGER NOT NULL,
+    monto REAL NOT NULL CHECK (monto > 0),
+    fecha_solicitud TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'PENDIENTE'
+        CHECK (estado IN ('PENDIENTE', 'APROBADA', 'RECHAZADA')),
+    aprobado_por INTEGER,
+    fecha_aprobacion TEXT,
+    FOREIGN KEY (taxista_id) REFERENCES Taxistas(id),
+    FOREIGN KEY (cobrador_id) REFERENCES Usuarios(id),
+    FOREIGN KEY (aprobado_por) REFERENCES Usuarios(id)
+);
+
 CREATE TABLE IF NOT EXISTS Sesiones (
     token_hash TEXT PRIMARY KEY,
     usuario_id INTEGER NOT NULL,

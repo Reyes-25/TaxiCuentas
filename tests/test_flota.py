@@ -222,6 +222,66 @@ class TestFlota(unittest.TestCase):
         self.assertEqual(len(panel[0]["dias"]), 7)
         self.assertIsNone(otro_panel[0]["telefono_whatsapp"])
 
+    def _fila_abono(self, solicitud_id):
+        return self.conn.execute(
+            "SELECT * FROM SolicitudesAbono WHERE id = ?", (solicitud_id,)
+        ).fetchone()
+
+    def test_ac21_solicitar_abono_exitoso(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["taxista_id"], self.taxista_id)
+        self.assertEqual(fila["cobrador_id"], self.cobrador_id)
+        self.assertEqual(fila["monto"], 5.0)
+        self.assertEqual(fila["estado"], "PENDIENTE")
+        self.assertIsNone(fila["aprobado_por"])
+        # Solicitar no registra ningún pago todavía
+        self.assertEqual(self._contar_pagos(), 0)
+
+    def test_ac22_aprobar_abono_exitoso(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+        deuda_antes = flota.calcular_deuda(self.conn, self.taxista_id, JUEVES)
+
+        resultado = flota.aprobar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertTrue(resultado)
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["estado"], "APROBADA")
+        self.assertEqual(fila["aprobado_por"], self.usuario_dueno_id)
+        self.assertIsNotNone(fila["fecha_aprobacion"])
+
+        pagos = self.conn.execute("SELECT * FROM Pagos").fetchall()
+        self.assertEqual(len(pagos), 1)
+        self.assertEqual(pagos[0]["registrado_por"], self.cobrador_id)
+        self.assertEqual(pagos[0]["fecha_cuota"], LUNES)
+        self.assertEqual(pagos[0]["monto"], 5.0)
+        self.assertEqual(
+            flota.calcular_deuda(self.conn, self.taxista_id, JUEVES), deuda_antes - 5.0
+        )
+
+        # Una solicitud ya resuelta no se puede aprobar de nuevo
+        with self.assertRaises(ValueError):
+            flota.aprobar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+        self.assertEqual(self._contar_pagos(), 1)
+
+    def test_ac23_rechazar_abono(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+
+        resultado = flota.rechazar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertTrue(resultado)
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["estado"], "RECHAZADA")
+        self.assertEqual(fila["aprobado_por"], self.usuario_dueno_id)
+        self.assertEqual(self._contar_pagos(), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

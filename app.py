@@ -2,12 +2,14 @@ import datetime
 import json
 import math
 import os
+import re
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
 
 from db import get_connection
 from flota import (
+    aprobar_abono,
     cambiar_estado_dueno,
     cambiar_hora_tope,
     cambiar_tarifa,
@@ -21,6 +23,8 @@ from flota import (
     registrar_desde_invitacion,
     registrar_pago,
     registrar_taxista,
+    rechazar_abono,
+    solicitar_abono,
 )
 from seguridad import (
     generar_token,
@@ -32,6 +36,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "static", "index.html")
 DURACION_SESION_HORAS = 12
 PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
+RUTA_RESOLVER_ABONO = re.compile(r"^/api/abonos/(\d+)/(aprobar|rechazar)$")
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -108,6 +113,11 @@ class Manejador(BaseHTTPRequestHandler):
             self._cambiar_tarifa()
         elif ruta.path == "/api/configuracion/hora-tope":
             self._cambiar_hora_tope()
+        elif ruta.path == "/api/abonos":
+            self._solicitar_abono()
+        elif RUTA_RESOLVER_ABONO.match(ruta.path):
+            solicitud_id, accion = RUTA_RESOLVER_ABONO.match(ruta.path).groups()
+            self._resolver_abono(int(solicitud_id), accion)
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -346,6 +356,72 @@ class Manejador(BaseHTTPRequestHandler):
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _solicitar_abono(self):
+        usuario = self._requerir_sesion(("COBRADOR",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        try:
+            taxista_id = int(datos["taxista_id"])
+            monto = float(datos["monto"])
+            if not math.isfinite(monto):
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            self._enviar_json(
+                400,
+                {
+                    "ok": False,
+                    "error": "Datos invalidos. Se requiere taxista_id y monto numerico.",
+                },
+            )
+            return
+
+        conn = get_connection()
+        try:
+            solicitud_id = solicitar_abono(conn, usuario["id"], taxista_id, monto)
+            self._enviar_json(
+                201,
+                {
+                    "ok": True,
+                    "id": solicitud_id,
+                    "mensaje": "Solicitud de abono enviada al dueño.",
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _resolver_abono(self, solicitud_id, accion):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            if accion == "aprobar":
+                aprobar_abono(conn, usuario["id"], solicitud_id)
+                estado, mensaje = "APROBADA", "Abono aprobado y registrado como pago."
+            else:
+                rechazar_abono(conn, usuario["id"], solicitud_id)
+                estado, mensaje = "RECHAZADA", "Abono rechazado."
+            self._enviar_json(
+                200,
+                {"ok": True, "id": solicitud_id, "estado": estado, "mensaje": mensaje},
             )
         except (TypeError, ValueError) as exc:
             self._enviar_json(400, {"ok": False, "error": str(exc)})

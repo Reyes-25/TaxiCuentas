@@ -799,6 +799,173 @@ def aprobar_domingo(conn, usuario_id, solicitud_id):
     return True
 
 
+def _primera_fecha_pendiente(conn, taxista_id, hasta):
+    """Devuelve la fecha (AAAA-MM-DD) de la cuota pendiente más antigua, o None."""
+    taxista = conn.execute(
+        "SELECT dueno_id, fecha_ingreso FROM Taxistas WHERE id = ?", (taxista_id,)
+    ).fetchone()
+    inicio = _parse_fecha(taxista["fecha_ingreso"])
+
+    cuotas = conn.execute(
+        """
+        SELECT monto, vigente_desde
+        FROM HistorialCuotas
+        WHERE dueno_id = ?
+        ORDER BY vigente_desde ASC, id ASC
+        """,
+        (taxista["dueno_id"],),
+    ).fetchall()
+    pagos = conn.execute(
+        """
+        SELECT fecha_cuota, SUM(monto) AS total
+        FROM Pagos
+        WHERE taxista_id = ? AND fecha_cuota BETWEEN ? AND ?
+        GROUP BY fecha_cuota
+        """,
+        (taxista_id, inicio.isoformat(), hasta.isoformat()),
+    ).fetchall()
+    pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+
+    dia = inicio
+    while dia <= hasta:
+        if dia.weekday() <= 5:
+            pagado = pagos_por_dia.get(dia.isoformat(), 0.0)
+            if _cuota_vigente(cuotas, dia) - pagado > EPSILON:
+                return dia.isoformat()
+        dia += timedelta(days=1)
+    return None
+
+
+def solicitar_abono(conn, cobrador_id, taxista_id, monto):
+    """Crea una solicitud de abono parcial pendiente de aprobación del dueño."""
+    try:
+        monto = float(monto)
+    except (TypeError, ValueError):
+        raise ValueError("El monto del abono debe ser un número válido.")
+    if not math.isfinite(monto) or monto <= 0:
+        raise ValueError("El monto del abono debe ser mayor a cero.")
+
+    cobrador = conn.execute(
+        "SELECT dueno_id FROM Usuarios WHERE id = ?", (cobrador_id,)
+    ).fetchone()
+    if cobrador is None:
+        raise ValueError("Usuario no encontrado.")
+
+    taxista = conn.execute(
+        "SELECT dueno_id FROM Taxistas WHERE id = ?", (taxista_id,)
+    ).fetchone()
+    if taxista is None:
+        raise ValueError("Taxista no encontrado.")
+
+    if cobrador["dueno_id"] != taxista["dueno_id"]:
+        raise ValueError(
+            "Permiso denegado: el taxista no pertenece a la flota del cobrador."
+        )
+
+    cursor = conn.execute(
+        """
+        INSERT INTO SolicitudesAbono
+            (taxista_id, cobrador_id, monto, fecha_solicitud, estado)
+        VALUES (?, ?, ?, ?, 'PENDIENTE')
+        """,
+        (taxista_id, cobrador_id, monto, datetime.now().date().isoformat()),
+    )
+    conn.commit()
+    return cursor.lastrowid
+
+
+def _obtener_abono_pendiente(conn, dueno_id, solicitud_id):
+    """Devuelve la solicitud PENDIENTE si el usuario dueño es de la flota del taxista."""
+    solicitud = conn.execute(
+        """
+        SELECT s.id, s.taxista_id, s.cobrador_id, s.monto, s.estado,
+               t.dueno_id AS taxista_dueno_id
+        FROM SolicitudesAbono s
+        JOIN Taxistas t ON t.id = s.taxista_id
+        WHERE s.id = ?
+        """,
+        (solicitud_id,),
+    ).fetchone()
+    if solicitud is None:
+        raise ValueError("Solicitud de abono no encontrada.")
+    if solicitud["estado"] != "PENDIENTE":
+        raise ValueError("La solicitud de abono ya fue resuelta.")
+
+    dueno = conn.execute(
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ? AND activo = 1",
+        (dueno_id,),
+    ).fetchone()
+    if (
+        dueno is None
+        or dueno["rol"] != "DUENO"
+        or dueno["dueno_id"] != solicitud["taxista_dueno_id"]
+    ):
+        raise ValueError("Permiso denegado: la solicitud no pertenece a su flota.")
+    return solicitud
+
+
+def aprobar_abono(conn, dueno_id, solicitud_id):
+    """Aprueba un abono y lo registra como pago del taxista.
+
+    `dueno_id` es el id del usuario con rol DUENO (Usuarios.id), que se guarda
+    en `aprobado_por`.
+    """
+    solicitud = _obtener_abono_pendiente(conn, dueno_id, solicitud_id)
+
+    fecha_cuota = _primera_fecha_pendiente(
+        conn, solicitud["taxista_id"], datetime.now().date()
+    )
+    if fecha_cuota is None:
+        raise ValueError("El taxista no tiene cuotas pendientes.")
+
+    try:
+        # El UPDATE y los pagos se confirman juntos en el commit de registrar_pago.
+        cursor = conn.execute(
+            """
+            UPDATE SolicitudesAbono
+            SET estado = 'APROBADA',
+                aprobado_por = ?,
+                fecha_aprobacion = ?
+            WHERE id = ? AND estado = 'PENDIENTE'
+            """,
+            (dueno_id, datetime.now().date().isoformat(), solicitud_id),
+        )
+        if cursor.rowcount != 1:
+            raise ValueError("La solicitud de abono ya fue resuelta.")
+        registrar_pago(
+            conn,
+            solicitud["cobrador_id"],
+            solicitud["taxista_id"],
+            fecha_cuota,
+            solicitud["monto"],
+        )
+    except Exception:
+        conn.rollback()
+        raise
+    return True
+
+
+def rechazar_abono(conn, dueno_id, solicitud_id):
+    """Rechaza una solicitud de abono pendiente sin registrar ningún pago."""
+    _obtener_abono_pendiente(conn, dueno_id, solicitud_id)
+
+    cursor = conn.execute(
+        """
+        UPDATE SolicitudesAbono
+        SET estado = 'RECHAZADA',
+            aprobado_por = ?,
+            fecha_aprobacion = ?
+        WHERE id = ? AND estado = 'PENDIENTE'
+        """,
+        (dueno_id, datetime.now().date().isoformat(), solicitud_id),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        raise ValueError("La solicitud de abono ya fue resuelta.")
+    conn.commit()
+    return True
+
+
 def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
     """Devuelve el estado del calendario de la flota del dueño a la fecha indicada."""
     fecha = datetime.strptime(fecha_actual, "%Y-%m-%d").date()
