@@ -133,3 +133,10 @@
     *   **Evidencia:** 20 tests pasando, `node --check` OK, y prueba E2E exitosa. Servidor corriendo en el puerto 8000.
 *   **Nota del Director:** Se expandió el alcance del Issue #2 para incluir la seguridad y gestión de identidades, requisito fundamental para la versión final.
 
+### Fase 17: Configuración del Dueño y Resiliencia Multiagente
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación inicial de las funciones `cambiar_tarifa` y `cambiar_hora_tope` en `flota.py`, y los endpoints en `app.py`. (Interrumpido por falta de tokens).
+*   **Agente:** GitHub Copilot (VS Code)
+    *   **Tarea:** Lectura del código de OpenCode. Detección de que el botón de configuración en el frontend estaba huérfano (sin lógica). Implementación del modal de configuración, conexión con los endpoints y dinamización de la `CUOTA_DIARIA` en `static/index.html`. Validación de sintaxis.
+    *   **Evidencia:** 20 pruebas unitarias pasando en verde. Interfaz funcional. Este hito demuestra la resiliencia del flujo multiagente al poder relevar tareas entre agentes.
+    *   **Commit:** `[COPILOT] Finalización de Configuración del Dueño...`
