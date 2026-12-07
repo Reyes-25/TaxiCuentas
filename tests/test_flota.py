@@ -110,6 +110,41 @@ class TestFlota(unittest.TestCase):
         self.assertIn("Permiso denegado", str(ctx.exception))
         self.assertEqual(self._contar_pagos(), 0)
 
+    def test_registrar_pago_duplicado_lanza_error(self):
+        flota.registrar_pago(
+            self.conn, self.cobrador_id, self.taxista_id, LUNES, CUOTA
+        )
+
+        with self.assertRaises(ValueError) as ctx:
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, LUNES, CUOTA
+            )
+
+        self.assertIn("ya pago", str(ctx.exception))
+        self.assertEqual(self._contar_pagos(), 1)
+
+    def test_registrar_pago_con_deuda_total_cubre_dias_atrasados(self):
+        deuda = flota.calcular_deuda(self.conn, self.taxista_id, MARTES)
+        self.assertEqual(deuda, 2 * CUOTA)
+
+        flota.registrar_pago(
+            self.conn, self.cobrador_id, self.taxista_id, MARTES, deuda
+        )
+
+        self.assertEqual(flota.calcular_deuda(self.conn, self.taxista_id, MARTES), 0.0)
+        panel = flota.obtener_panel_calendario(self.conn, self.dueno_id, MARTES)
+        self.assertEqual(panel[0]["dias"]["Lunes"], "verde")
+        self.assertEqual(panel[0]["dias"]["Martes"], "verde")
+
+    def test_registrar_pago_fecha_invalida(self):
+        with self.assertRaises(ValueError) as ctx:
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, "30-11-2026", CUOTA
+            )
+
+        self.assertIn("AAAA-MM-DD", str(ctx.exception))
+        self.assertEqual(self._contar_pagos(), 0)
+
     def test_ac04_deuda_dos_dias_sin_pagar(self):
         self._pagar(LUNES)
         self._pagar(MARTES)

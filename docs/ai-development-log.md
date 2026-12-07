@@ -95,3 +95,24 @@
     *   **Tarea:** Creación del documento `docs/specs/api.md` para definir el contrato del endpoint `/api/panel`, especificando los parámetros de entrada y la estructura de la respuesta JSON (incluyendo el nuevo campo `telefono_whatsapp`).
     *   **Evidencia:** Archivo `docs/specs/api.md` guardado en el repositorio.
     *   **Commit:** `[HUMANO] Creación de la Especificación de API para el endpoint del panel`
+
+    ### Fase 11: Lógica Avanzada de Estados y Hora Tope
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de la regla de negocio del "Amarillo por Hora Tope". Modificación de `obtener_panel_calendario` para recibir la hora actual y pintar de amarillo si está dentro del plazo, rojo si ya venció, y gris si es futuro. Creación del endpoint `POST /api/login`.
+    *   **Evidencia:** Lógica implementada en `flota.py` y `app.py`.
+*   **Agente:** Copilot (VS Code)
+    *   **Tarea:** Actualización y creación de pruebas unitarias para validar la lógica de colores y el login (13 tests en total).
+    *   **Evidencia:** `tests/test_flota.py` con 13 pruebas pasando en verde.
+
+### Fase 12: Autenticación y Roles (Frontend)
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de la pantalla de Login en `static/index.html`. Adaptación del panel según el rol del usuario (Super Admin, Dueño, Cobrador).
+    *   **Evidencia:** Interfaz de login funcional y validación de roles en el frontend.
+
+### Fase 13: Flujo de Pagos Interactivo y Modales
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** 
+        1. Hacer que los LEDs rojos y amarillos sean clicables para registrar pagos (conectados al endpoint `POST /api/pagos`).
+        2. Implementación de la lógica de distribución de pagos (pagar deuda total o día individual).
+        3. Creación de un sistema de Modales personalizados con CSS/JS (`#modal-overlay`) para reemplazar los `alert()` y `confirm()` nativos del navegador, manteniendo la estética del panel.
+    *   **Evidencia:** `static/index.html` actualizado, `app.py` y `flota.py` con validación de pagos. 13 tests pasando y prueba E2E exitosa.

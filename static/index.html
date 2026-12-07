@@ -6,15 +6,18 @@
   <title>TAXICUENTAS - Panel de Flota</title>
   <style>
     :root {
-      --fondo: #080b10;
-      --panel: #12161d;
-      --panel-borde: #242b36;
-      --texto: #e8edf4;
-      --texto-suave: #8b97a8;
+      --negro: #111111;
+      --negro-profundo: #0a0a0a;
+      --panel: #181818;
+      --panel-claro: #202020;
+      --borde: #333333;
+      --amarillo: #ffcc00;
+      --amarillo-claro: #ffe066;
+      --texto: #f7f3e8;
+      --texto-suave: #aaa49a;
       --verde: #39ff88;
       --rojo: #ff3b4e;
       --azul: #35a7ff;
-      --amarillo: #ffd166;
     }
 
     * {
@@ -27,15 +30,17 @@
       min-height: 100vh;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       color: var(--texto);
-      background:
-        radial-gradient(circle at top left, #14243a 0, transparent 35%),
-        radial-gradient(circle at bottom right, #1b1230 0, transparent 35%),
-        var(--fondo);
+      background-color: var(--negro);
+      background-image:
+        linear-gradient(45deg, rgba(255, 204, 0, 0.035) 25%, transparent 25%, transparent 75%, rgba(255, 204, 0, 0.035) 75%),
+        linear-gradient(45deg, rgba(255, 204, 0, 0.035) 25%, transparent 25%, transparent 75%, rgba(255, 204, 0, 0.035) 75%);
+      background-size: 44px 44px;
+      background-position: 0 0, 22px 22px;
       padding: 24px;
     }
 
     .contenedor {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
     }
 
@@ -44,206 +49,321 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 28px;
+      gap: 18px;
+      margin-bottom: 22px;
       padding: 20px 24px;
-      background: rgba(18, 22, 29, 0.82);
-      border: 1px solid var(--panel-borde);
-      border-radius: 16px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(10px);
+      background: linear-gradient(135deg, #1d1d1d, #131313);
+      border: 1px solid var(--borde);
+      border-top: 4px solid var(--amarillo);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .marca {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
 
     h1 {
-      font-size: clamp(1.35rem, 2.4vw, 2rem);
+      font-size: clamp(1.3rem, 2.4vw, 1.9rem);
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
 
     h1 span {
-      color: var(--verde);
-      text-shadow: 0 0 12px rgba(57, 255, 136, 0.55);
+      color: var(--amarillo);
+      text-shadow: 0 0 14px rgba(255, 204, 0, 0.45);
+    }
+
+    .subtitulo {
+      color: var(--texto-suave);
+      font-size: 0.86rem;
+      letter-spacing: 0.03em;
+    }
+
+    .acciones-cabecera {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
     }
 
     .estado-servidor {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       color: var(--texto-suave);
-      font-size: 0.85rem;
+      font-size: 0.76rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
 
     .pulso {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--verde);
-      box-shadow: 0 0 8px var(--verde), 0 0 18px rgba(57, 255, 136, 0.7);
+      box-shadow: 0 0 8px var(--verde), 0 0 16px rgba(57, 255, 136, 0.6);
       animation: pulso 1.8s infinite;
     }
 
     @keyframes pulso {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.78); }
+      50% { opacity: 0.4; transform: scale(0.76); }
     }
 
-    .tarjetas {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 20px;
+    .btn-primario {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      color: var(--negro);
+      background: linear-gradient(180deg, var(--amarillo-claro), var(--amarillo));
+      border: 1px solid #ffd633;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 204, 0, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .tarjeta {
-      position: relative;
-      overflow: hidden;
-      padding: 22px;
-      background: linear-gradient(160deg, #1a2029, #10141a);
-      border: 1px solid var(--panel-borde);
-      border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    .btn-primario::before {
+      content: "+";
+      font-size: 1.15rem;
+      line-height: 1;
     }
 
-    .tarjeta::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--verde), transparent);
-      opacity: 0.7;
+    .btn-primario:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(255, 204, 0, 0.42);
     }
 
-    .tarjeta-cabecera {
+    .lista {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fila {
+      display: grid;
+      grid-template-columns: minmax(160px, 1fr) minmax(400px, 1.9fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 15px 18px;
+      background: linear-gradient(90deg, var(--panel-claro), var(--panel));
+      border: 1px solid var(--borde);
+      border-left: 4px solid var(--amarillo);
+      border-radius: 12px;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .fila:hover {
+      transform: translateX(2px);
+      border-color: #4a4a4a;
+    }
+
+    .fila.con-deuda {
+      border-left-color: var(--rojo);
+    }
+
+    .fila-identidad {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
     }
 
     .nombre {
-      font-size: 1.1rem;
+      overflow: hidden;
+      color: var(--texto);
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: 0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .deuda {
-      margin-top: 6px;
       color: var(--texto-suave);
-      font-size: 0.9rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
 
     .deuda strong {
       display: block;
       margin-top: 2px;
-      font-family: "Consolas", "Courier New", monospace;
-      font-size: 1.35rem;
       color: var(--amarillo);
-      text-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1.15rem;
+      letter-spacing: 0;
+      text-shadow: 0 0 10px rgba(255, 204, 0, 0.3);
+      text-transform: none;
     }
 
     .deuda strong.cero {
       color: var(--verde);
-      text-shadow: 0 0 10px rgba(57, 255, 136, 0.35);
+      text-shadow: 0 0 10px rgba(57, 255, 136, 0.3);
     }
 
     .leds {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(7, minmax(40px, 1fr));
+      gap: 7px;
     }
 
     .led {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      padding: 10px 4px;
-      background: #0b0f14;
-      border: 1px solid #202733;
-      border-radius: 10px;
+      gap: 6px;
+      padding: 7px 3px;
+      background: #0c0c0c;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    }
+
+    .led.clicable {
+      cursor: pointer;
+    }
+
+    .led.clicable:hover {
+      transform: scale(1.1);
+    }
+
+    .led.clicable:hover .led-luz {
+      transform: scale(1.1);
+    }
+
+    .led.verde {
+      border-color: rgba(57, 255, 136, 0.38);
+      background: #0b130e;
+    }
+
+    .led.rojo {
+      border-color: rgba(255, 59, 78, 0.38);
+      background: #150b0d;
+    }
+
+    .led.libre {
+      border-color: rgba(53, 167, 255, 0.4);
+      background: #0a1017;
+    }
+
+    .led.amarillo {
+      border-color: rgba(255, 204, 0, 0.45);
+      background: #181304;
+    }
+
+    .led.gris {
+      border-color: #333333;
+      background: #0c0c0c;
     }
 
     .led-luz {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: #2a3039;
-      border: 1px solid #3a424f;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: #2a2a2a;
+      border: 1px solid #454545;
       transition: transform 0.2s ease;
     }
 
     .led:hover .led-luz {
-      transform: scale(1.12);
+      transform: scale(1.14);
     }
 
     .led.verde .led-luz {
       background: var(--verde);
-      border-color: #a8ffc9;
-      box-shadow: 0 0 8px var(--verde), 0 0 18px rgba(57, 255, 136, 0.75);
+      border-color: #b8ffd3;
+      box-shadow: 0 0 8px var(--verde), 0 0 17px rgba(57, 255, 136, 0.7);
     }
 
     .led.rojo .led-luz {
       background: var(--rojo);
       border-color: #ffb3ba;
-      box-shadow: 0 0 8px var(--rojo), 0 0 18px rgba(255, 59, 78, 0.75);
+      box-shadow: 0 0 8px var(--rojo), 0 0 17px rgba(255, 59, 78, 0.7);
     }
 
     .led.libre .led-luz {
       background: var(--azul);
       border-color: #b3dcff;
-      box-shadow: 0 0 8px var(--azul), 0 0 18px rgba(53, 167, 255, 0.75);
+      box-shadow: 0 0 8px var(--azul), 0 0 17px rgba(53, 167, 255, 0.7);
+    }
+
+    .led.amarillo .led-luz {
+      background: var(--amarillo);
+      border-color: #fff0a8;
+      box-shadow: 0 0 8px var(--amarillo), 0 0 17px rgba(255, 204, 0, 0.7);
+    }
+
+    .led.gris .led-luz {
+      background: #2a2a2a;
+      border-color: #454545;
+      box-shadow: none;
     }
 
     .led-nombre {
-      font-size: 0.62rem;
-      color: var(--texto-suave);
-      letter-spacing: 0.03em;
+      color: #8d8d8d;
+      font-size: 0.55rem;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
+    }
+
+    .fila-acciones {
+      display: flex;
+      justify-content: flex-end;
+      min-width: 170px;
     }
 
     .recordatorio {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      margin-top: 18px;
-      padding: 10px 14px;
-      color: #07110c;
-      background: linear-gradient(180deg, #48ff96, #22c96a);
-      border: none;
-      border-radius: 10px;
-      font-size: 0.82rem;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 12px;
+      color: var(--negro);
+      background: var(--amarillo);
+      border: 1px solid #ffd633;
+      border-radius: 8px;
+      font-size: 0.7rem;
       font-weight: 800;
+      letter-spacing: 0.04em;
+      text-align: center;
       text-decoration: none;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      box-shadow: 0 0 14px rgba(57, 255, 136, 0.35);
-      cursor: pointer;
+      box-shadow: 0 0 12px rgba(255, 204, 0, 0.25);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .recordatorio:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 0 22px rgba(57, 255, 136, 0.55);
     }
 
     .recordatorio::before {
       content: "";
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #07110c;
+      background: var(--negro);
+    }
+
+    .recordatorio:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 20px rgba(255, 204, 0, 0.5);
     }
 
     .mensaje {
-      grid-column: 1 / -1;
       padding: 36px;
-      text-align: center;
       color: var(--texto-suave);
-      background: rgba(18, 22, 29, 0.7);
-      border: 1px dashed var(--panel-borde);
-      border-radius: 16px;
+      text-align: center;
+      background: rgba(24, 24, 24, 0.9);
+      border: 1px dashed #4a4a4a;
+      border-radius: 12px;
     }
 
     .mensaje.error {
@@ -251,56 +371,551 @@
       border-color: rgba(255, 59, 78, 0.5);
     }
 
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+    }
+
+    #modal-overlay.modal-oculto {
+      display: none;
+    }
+
+    .modal-contenido {
+      width: min(100%, 430px);
+      padding: 24px;
+      background: linear-gradient(155deg, #242424, #141414);
+      border: 1px solid var(--amarillo);
+      border-top: 4px solid var(--amarillo);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 28px rgba(255, 204, 0, 0.12);
+    }
+
+    .modal-contenido h3 {
+      margin-bottom: 12px;
+      color: var(--amarillo);
+      font-size: 1.05rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .modal-contenido p {
+      color: var(--texto-suave);
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .modal-botones {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .boton-amarillo,
+    .boton-gris {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .boton-amarillo {
+      color: var(--negro);
+      background: linear-gradient(180deg, var(--amarillo-claro), var(--amarillo));
+      border: 1px solid #ffd633;
+      box-shadow: 0 0 16px rgba(255, 204, 0, 0.2);
+    }
+
+    .boton-amarillo:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 22px rgba(255, 204, 0, 0.4);
+    }
+
+    .boton-gris {
+      color: var(--texto-suave);
+      background: #242424;
+      border: 1px solid var(--borde);
+    }
+
+    .boton-gris:hover {
+      color: var(--texto);
+      border-color: #666;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+
+    .modal.abierto {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .modal-fondo {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-panel {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 440px);
+      padding: 22px;
+      background: linear-gradient(150deg, #222222, #161616);
+      border: 1px solid var(--borde);
+      border-top: 3px solid var(--amarillo);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-cabecera {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-cabecera h2 {
+      font-size: 1.1rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .btn-cerrar {
+      width: 32px;
+      height: 32px;
+      color: var(--texto-suave);
+      background: transparent;
+      border: 1px solid var(--borde);
+      border-radius: 7px;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .btn-cerrar:hover {
+      color: var(--amarillo);
+      border-color: var(--amarillo);
+    }
+
+    .formulario {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--texto-suave);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 11px 12px;
+      color: var(--texto);
+      background: #0e0e0e;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 0;
+      text-transform: none;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .campo input:focus {
+      border-color: var(--amarillo);
+      box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.14);
+    }
+
+    .error-form {
+      min-height: 18px;
+      color: #ff9ba5;
+      font-size: 0.82rem;
+    }
+
+    .modal-acciones {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-secundario,
+    .btn-guardar {
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-secundario {
+      color: var(--texto-suave);
+      background: transparent;
+      border: 1px solid var(--borde);
+    }
+
+    .btn-secundario:hover {
+      color: var(--texto);
+      border-color: #666;
+    }
+
+    .btn-guardar {
+      color: var(--negro);
+      background: var(--amarillo);
+      border: 1px solid #ffd633;
+    }
+
+    .btn-guardar:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+
+    .oculto {
+      display: none !important;
+    }
+
+    .login-pantalla {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 48px);
+    }
+
+    .login-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: min(100%, 420px);
+      padding: 30px;
+      background: linear-gradient(150deg, #222222, #141414);
+      border: 1px solid var(--borde);
+      border-top: 4px solid var(--amarillo);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .login-panel h1 {
+      text-align: center;
+      font-size: clamp(1.4rem, 4vw, 1.9rem);
+    }
+
+    .login-icono {
+      display: block;
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 10px;
+      background: var(--amarillo);
+      border: 2px solid #fff0a8;
+      border-radius: 12px;
+      box-shadow: 0 0 22px rgba(255, 204, 0, 0.35);
+    }
+
+    .login-descripcion {
+      color: var(--texto-suave);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .login-error {
+      min-height: 20px;
+      color: #ff9ba5;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 13px 16px;
+      color: var(--negro);
+      background: linear-gradient(180deg, var(--amarillo-claro), var(--amarillo));
+      border: 1px solid #ffd633;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(255, 204, 0, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-login:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(255, 204, 0, 0.42);
+    }
+
+    .btn-login:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+
+    .login-ayuda {
+      color: var(--texto-suave);
+      font-size: 0.72rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .login-ayuda strong {
+      color: var(--amarillo);
+    }
+
+    .mensaje-rol {
+      color: var(--amarillo);
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-sesion {
+      padding: 9px 12px;
+      color: var(--texto-suave);
+      background: transparent;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-sesion:hover {
+      color: var(--texto);
+      border-color: #666666;
+    }
+
+    @media (max-width: 980px) {
+      .fila {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .fila-acciones {
+        justify-content: flex-start;
+      }
+    }
+
     @media (max-width: 560px) {
       body {
         padding: 14px;
+      }
+
+      .login-pantalla {
+        min-height: calc(100vh - 28px);
+      }
+
+      .login-panel {
+        padding: 22px;
       }
 
       header {
         padding: 16px;
       }
 
-      .tarjeta {
-        padding: 16px;
+      .acciones-cabecera {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .fila {
+        padding: 14px;
       }
 
       .leds {
-        gap: 5px;
+        grid-template-columns: repeat(7, minmax(32px, 1fr));
+        gap: 4px;
       }
 
       .led {
-        padding: 8px 2px;
+        padding: 6px 1px;
       }
 
       .led-luz {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
       }
 
       .led-nombre {
-        font-size: 0.52rem;
+        font-size: 0.48rem;
+      }
+
+      .fila-acciones {
+        min-width: 0;
+      }
+
+      .recordatorio {
+        width: 100%;
       }
     }
   </style>
 </head>
 <body>
-  <main class="contenedor">
+  <section id="pantallaLogin" class="login-pantalla">
+    <form id="formLogin" class="login-panel">
+      <div>
+        <span class="login-icono" aria-hidden="true"></span>
+        <h1>TAXICUENTAS <span>Acceso</span></h1>
+      </div>
+      <p class="login-descripcion">Ingrese sus credenciales para administrar la flota.</p>
+      <label class="campo">
+        Usuario
+        <input id="loginUsuario" name="usuario" type="text" required autocomplete="username" placeholder="Ej. dueno">
+      </label>
+      <label class="campo">
+        Contraseña
+        <input id="loginContrasena" name="contrasena" type="password" required autocomplete="current-password" placeholder="Su contraseña">
+      </label>
+      <p id="loginError" class="login-error" role="alert"></p>
+      <button id="btnLogin" class="btn-login" type="submit">Entrar al Panel</button>
+      <p class="login-ayuda">Demo: usuario <strong>dueno</strong> o <strong>cobrador</strong> / contraseña <strong>123</strong></p>
+    </form>
+  </section>
+
+  <main id="panelApp" class="contenedor oculto">
     <header>
-      <h1>TAXICUENTAS <span>Panel de Flota</span></h1>
-      <div class="estado-servidor">
-        <span class="pulso"></span>
-        <span>Sistema en linea</span>
+      <div class="marca">
+        <h1>TAXICUENTAS <span>Calendario LED</span></h1>
+        <p class="subtitulo">Control diario de cuotas de la flota</p>
+        <p id="mensajeRol" class="mensaje-rol"></p>
+      </div>
+      <div class="acciones-cabecera">
+        <div class="estado-servidor">
+          <span class="pulso"></span>
+          <span>Sistema en linea</span>
+        </div>
+        <button id="btnAñadir" class="btn-primario" type="button">Añadir Taxista</button>
+        <button id="btnLogout" class="btn-sesion" type="button">Cerrar sesión</button>
       </div>
     </header>
 
-    <section id="tarjetas" class="tarjetas" aria-live="polite">
+    <section id="lista" class="lista" aria-live="polite">
       <div class="mensaje">Cargando datos de la flota...</div>
     </section>
   </main>
 
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modal"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <div class="modal-cabecera">
+        <h2 id="modalTitulo">Añadir Taxista</h2>
+        <button id="btnCerrar" class="btn-cerrar" type="button" aria-label="Cerrar formulario">&times;</button>
+      </div>
+      <form id="formTaxista" class="formulario">
+        <label class="campo">
+          Nombre
+          <input id="campoNombre" name="nombre" type="text" required autocomplete="name" placeholder="Ej. Juan Pérez">
+        </label>
+        <label class="campo">
+          Placa
+          <input id="campoPlaca" name="placa" type="text" required autocomplete="off" placeholder="Ej. AAA-123">
+        </label>
+        <label class="campo">
+          Teléfono
+          <input id="campoTelefono" name="telefono_whatsapp" type="tel" autocomplete="tel" placeholder="Ej. 50760000000">
+        </label>
+        <p id="errorForm" class="error-form" role="alert"></p>
+        <div class="modal-acciones">
+          <button id="btnCancelar" class="btn-secundario" type="button">Cancelar</button>
+          <button id="btnGuardar" class="btn-guardar" type="submit">Guardar Taxista</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="modal-oculto" aria-hidden="true">
+    <div class="modal-contenido" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-describedby="modal-mensaje">
+      <h3 id="modal-titulo"></h3>
+      <p id="modal-mensaje"></p>
+      <div class="modal-botones">
+        <button id="modal-cancelar" class="boton-gris" type="button">Cancelar</button>
+        <button id="modal-confirmar" class="boton-amarillo" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-    const contenedor = document.getElementById("tarjetas");
+    const contenedor = document.getElementById("lista");
+    const modal = document.getElementById("modal");
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalTitulo = document.getElementById("modal-titulo");
+    const modalMensaje = document.getElementById("modal-mensaje");
+    const modalConfirmar = document.getElementById("modal-confirmar");
+    const modalCancelar = document.getElementById("modal-cancelar");
+    const formulario = document.getElementById("formTaxista");
+    const errorForm = document.getElementById("errorForm");
+    const campoNombre = document.getElementById("campoNombre");
+    const btnGuardar = document.getElementById("btnGuardar");
+    const pantallaLogin = document.getElementById("pantallaLogin");
+    const panelApp = document.getElementById("panelApp");
+    const formLogin = document.getElementById("formLogin");
+    const loginUsuario = document.getElementById("loginUsuario");
+    const loginContrasena = document.getElementById("loginContrasena");
+    const loginError = document.getElementById("loginError");
+    const btnLogin = document.getElementById("btnLogin");
+    const botonAnadir = document.getElementById("btnAñadir");
+    const btnLogout = document.getElementById("btnLogout");
+    const mensajeRol = document.getElementById("mensajeRol");
+
+    const sesion = {
+      rol: sessionStorage.getItem("rol") || "",
+      duenoId: sessionStorage.getItem("dueno_id") || "",
+      usuarioId: sessionStorage.getItem("usuario_id") || ""
+    };
+
+    const CUOTA_DIARIA = 15.0;
+
+    function fechaDeLaSemana(indiceDia) {
+      const hoy = new Date();
+      const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      const desplazamiento = (hoy.getDay() + 6) % 7;
+      lunes.setDate(lunes.getDate() - desplazamiento + indiceDia);
+
+      const anio = lunes.getFullYear();
+      const mes = String(lunes.getMonth() + 1).padStart(2, "0");
+      const dia = String(lunes.getDate()).padStart(2, "0");
+      return `${anio}-${mes}-${dia}`;
+    }
 
     function formatearDinero(valor) {
       return new Intl.NumberFormat("es-PA", {
@@ -310,10 +925,17 @@
       }).format(Number(valor) || 0);
     }
 
-    function crearLed(dia, estado) {
+    function crearLed(dia, estado, taxistaId, fechaCuota, deudaTotal) {
+      const estados = {
+        verde: "pagado",
+        rojo: "deuda",
+        libre: "domingo libre",
+        amarillo: "aun dentro del plazo",
+        gris: "sin cuota o futuro"
+      };
       const led = document.createElement("div");
       led.className = `led ${estado || ""}`;
-      led.title = `${dia}: ${estado === "verde" ? "pagado" : estado === "rojo" ? "deuda" : estado === "libre" ? "domingo libre" : "sin datos"}`;
+      led.title = `${dia}: ${estados[estado] || "sin datos"}`;
 
       const luz = document.createElement("div");
       luz.className = "led-luz";
@@ -322,23 +944,33 @@
       nombre.className = "led-nombre";
       nombre.textContent = dia.slice(0, 3);
 
+      if ((estado === "rojo" || estado === "amarillo") && taxistaId) {
+        const deuda = Number(deudaTotal) || 0;
+        const monto = estado === "rojo" && deuda > 0 ? deuda : CUOTA_DIARIA;
+        led.classList.add("clicable");
+        led.title += " - clic para registrar pago";
+        led.addEventListener("click", () => {
+          registrarPago(taxistaId, fechaCuota, monto);
+        });
+      }
+
       led.appendChild(luz);
       led.appendChild(nombre);
       return led;
     }
 
-    function crearTarjeta(taxista) {
+    function crearFila(taxista) {
       const deuda = Number(taxista.deuda) || 0;
       const dias = taxista.dias || {};
+      const taxistaId = taxista.taxista_id || taxista.id;
       const tieneDeuda = DIAS.some((dia) => dias[dia] === "rojo") || deuda > 0;
 
-      const tarjeta = document.createElement("article");
-      tarjeta.className = "tarjeta";
+      const fila = document.createElement("article");
+      fila.className = tieneDeuda ? "fila con-deuda" : "fila";
 
-      const cabecera = document.createElement("div");
-      cabecera.className = "tarjeta-cabecera";
+      const identidad = document.createElement("div");
+      identidad.className = "fila-identidad";
 
-      const informacion = document.createElement("div");
       const nombre = document.createElement("h2");
       nombre.className = "nombre";
       nombre.textContent = taxista.nombre || "Taxista sin nombre";
@@ -352,32 +984,36 @@
       monto.textContent = formatearDinero(deuda);
 
       textoDeuda.appendChild(monto);
-      informacion.appendChild(nombre);
-      informacion.appendChild(textoDeuda);
-      cabecera.appendChild(informacion);
+      identidad.appendChild(nombre);
+      identidad.appendChild(textoDeuda);
 
       const leds = document.createElement("div");
       leds.className = "leds";
-      DIAS.forEach((dia) => {
-        leds.appendChild(crearLed(dia, dias[dia]));
+      DIAS.forEach((dia, indice) => {
+        leds.appendChild(
+          crearLed(dia, dias[dia], taxistaId, fechaDeLaSemana(indice), deuda)
+        );
       });
 
-      tarjeta.appendChild(cabecera);
-      tarjeta.appendChild(leds);
+      const acciones = document.createElement("div");
+      acciones.className = "fila-acciones";
 
       if (tieneDeuda) {
         const mensaje = `Hola ${taxista.nombre || ""}, le recordamos que tiene una deuda pendiente de ${formatearDinero(deuda)} con la flota. Por favor realice su pago.`;
-        const telefono = (taxista.telefono_whatsapp || "").replace(/\D/g, "");
+        const telefono = (taxista.telefono_whatsapp || "123456789").replace(/\D/g, "") || "123456789";
         const enlace = document.createElement("a");
         enlace.className = "recordatorio";
         enlace.href = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
         enlace.target = "_blank";
         enlace.rel = "noopener noreferrer";
         enlace.textContent = "Recordar por WhatsApp";
-        tarjeta.appendChild(enlace);
+        acciones.appendChild(enlace);
       }
 
-      return tarjeta;
+      fila.appendChild(identidad);
+      fila.appendChild(leds);
+      fila.appendChild(acciones);
+      return fila;
     }
 
     function mostrarMensaje(texto, esError = false) {
@@ -388,9 +1024,62 @@
       contenedor.appendChild(mensaje);
     }
 
-    async function cargarPanel() {
+    function duenoPanelActual() {
+      if (sesion.rol === "SUPER_ADMIN") {
+        return 1;
+      }
+      return Number(sesion.duenoId) || 1;
+    }
+
+    function configurarRol() {
+      const rol = sesion.rol;
+      const puedeConfigurar = rol === "SUPER_ADMIN" || rol === "DUENO";
+
+      if (rol === "SUPER_ADMIN") {
+        mensajeRol.textContent = "Bienvenido, Super Administrador. Viendo flota del dueño 1.";
+      } else if (rol === "DUENO") {
+        mensajeRol.textContent = "Bienvenido, Dueño. Gestionando su flota.";
+      } else if (rol === "COBRADOR") {
+        mensajeRol.textContent = "Bienvenido, Cobrador. Ver y cobrar.";
+      } else {
+        mensajeRol.textContent = "";
+      }
+
+      botonAnadir.classList.toggle("oculto", !puedeConfigurar);
+      botonAnadir.disabled = !puedeConfigurar;
+    }
+
+    function mostrarPanel() {
+      pantallaLogin.classList.add("oculto");
+      panelApp.classList.remove("oculto");
+      configurarRol();
+      cargarPanel(duenoPanelActual());
+    }
+
+    function mostrarLogin() {
+      panelApp.classList.add("oculto");
+      pantallaLogin.classList.remove("oculto");
+      cerrarModal();
+      cerrarModalPersonalizado();
+      loginError.textContent = "";
+      window.setTimeout(() => loginUsuario.focus(), 50);
+    }
+
+    function limpiarSesion() {
+      sessionStorage.removeItem("rol");
+      sessionStorage.removeItem("dueno_id");
+      sessionStorage.removeItem("usuario_id");
+      sesion.rol = "";
+      sesion.duenoId = "";
+      sesion.usuarioId = "";
+      formLogin.reset();
+      contenedor.innerHTML = '<div class="mensaje">Cargando datos de la flota...</div>';
+    }
+
+    async function cargarPanel(duenoId) {
+      const parametro = duenoId ? `?dueno_id=${encodeURIComponent(duenoId)}` : "";
       try {
-        const respuesta = await fetch("/api/panel");
+        const respuesta = await fetch(`/api/panel${parametro}`);
         if (!respuesta.ok) {
           throw new Error(`Error del servidor: ${respuesta.status}`);
         }
@@ -403,14 +1092,218 @@
 
         contenedor.innerHTML = "";
         taxistas.forEach((taxista) => {
-          contenedor.appendChild(crearTarjeta(taxista));
+          contenedor.appendChild(crearFila(taxista));
         });
       } catch (error) {
         mostrarMensaje(`No se pudo cargar el panel: ${error.message}`, true);
       }
     }
 
-    cargarPanel();
+    function cerrarModalPersonalizado() {
+      modalOverlay.classList.add("modal-oculto");
+      modalOverlay.setAttribute("aria-hidden", "true");
+      modalConfirmar.onclick = null;
+    }
+
+    function mostrarModal(titulo, mensaje, callbackConfirmar) {
+      modalTitulo.textContent = titulo || "";
+      modalMensaje.textContent = mensaje || "";
+
+      const esConfirmacion = typeof callbackConfirmar === "function";
+      modalCancelar.classList.toggle("oculto", !esConfirmacion);
+      modalConfirmar.textContent = esConfirmacion ? "Confirmar" : "Aceptar";
+      modalConfirmar.onclick = () => {
+        cerrarModalPersonalizado();
+        if (esConfirmacion) {
+          callbackConfirmar();
+        }
+      };
+
+      modalOverlay.classList.remove("modal-oculto");
+      modalOverlay.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => modalConfirmar.focus(), 50);
+    }
+
+    function registrarPago(taxistaId, fechaCuota, monto) {
+      const montoTexto = `$${Number(monto).toFixed(2)}`;
+      mostrarModal(
+        "Confirmar Pago",
+        `¿Registrar el pago de ${montoTexto} para el día ${fechaCuota}?`,
+        async function () {
+          try {
+            const respuesta = await fetch("/api/pagos", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                taxista_id: taxistaId,
+                fecha_cuota: fechaCuota,
+                monto: Number(monto)
+              })
+            });
+
+            const resultado = await respuesta.json().catch(() => ({}));
+            if (!respuesta.ok) {
+              throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
+            }
+
+            mostrarModal("Pago registrado", "El pago se registró correctamente.", null);
+            await cargarPanel(duenoPanelActual());
+          } catch (error) {
+            mostrarModal(
+              "Error",
+              `No se pudo registrar el pago: ${error.message}`,
+              null
+            );
+          }
+        }
+      );
+    }
+
+    function abrirModal() {
+      errorForm.textContent = "";
+      modal.classList.add("abierto");
+      modal.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => campoNombre.focus(), 50);
+    }
+
+    function cerrarModal() {
+      modal.classList.remove("abierto");
+      modal.setAttribute("aria-hidden", "true");
+      errorForm.textContent = "";
+    }
+
+    botonAnadir.addEventListener("click", abrirModal);
+    document.getElementById("btnCerrar").addEventListener("click", cerrarModal);
+    document.getElementById("btnCancelar").addEventListener("click", cerrarModal);
+    document.querySelector("[data-cerrar='modal']").addEventListener("click", cerrarModal);
+
+    modalCancelar.addEventListener("click", cerrarModalPersonalizado);
+    modalOverlay.addEventListener("click", (evento) => {
+      if (evento.target === modalOverlay) {
+        cerrarModalPersonalizado();
+      }
+    });
+
+    btnLogout.addEventListener("click", () => {
+      limpiarSesion();
+      mostrarLogin();
+    });
+
+    formLogin.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      loginError.textContent = "";
+
+      const usuario = loginUsuario.value.trim();
+      const contrasena = loginContrasena.value;
+
+      if (!usuario || !contrasena) {
+        loginError.textContent = "Ingrese usuario y contraseña.";
+        return;
+      }
+
+      btnLogin.disabled = true;
+      btnLogin.textContent = "Ingresando...";
+
+      try {
+        const respuesta = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ usuario, contrasena })
+        });
+
+        const datos = await respuesta.json().catch(() => ({}));
+        if (respuesta.status === 401) {
+          throw new Error("Credenciales incorrectas");
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        sesion.rol = datos.rol || "";
+        sesion.duenoId = datos.dueno_id != null ? String(datos.dueno_id) : "";
+        sesion.usuarioId = datos.id != null ? String(datos.id) : "";
+
+        sessionStorage.setItem("rol", sesion.rol);
+        sessionStorage.setItem("dueno_id", sesion.duenoId);
+        sessionStorage.setItem("usuario_id", sesion.usuarioId);
+
+        formLogin.reset();
+        mostrarPanel();
+      } catch (error) {
+        loginError.textContent = error.message;
+        if (error.message === "Credenciales incorrectas") {
+          loginContrasena.value = "";
+          loginContrasena.focus();
+        }
+      } finally {
+        btnLogin.disabled = false;
+        btnLogin.textContent = "Entrar al Panel";
+      }
+    });
+
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key !== "Escape") {
+        return;
+      }
+      if (!modalOverlay.classList.contains("modal-oculto")) {
+        cerrarModalPersonalizado();
+      } else if (modal.classList.contains("abierto")) {
+        cerrarModal();
+      }
+    });
+
+    formulario.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      errorForm.textContent = "";
+
+      const datos = {
+        nombre: formulario.elements.nombre.value.trim(),
+        placa: formulario.elements.placa.value.trim(),
+        telefono_whatsapp: formulario.elements.telefono_whatsapp.value.trim()
+      };
+
+      if (!datos.nombre || !datos.placa) {
+        errorForm.textContent = "El nombre y la placa son obligatorios.";
+        return;
+      }
+
+      btnGuardar.disabled = true;
+      btnGuardar.textContent = "Guardando...";
+
+      try {
+        const respuesta = await fetch("/api/taxistas", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(datos)
+        });
+
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        formulario.reset();
+        cerrarModal();
+        await cargarPanel(duenoPanelActual());
+      } catch (error) {
+        errorForm.textContent = error.message;
+      } finally {
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = "Guardar Taxista";
+      }
+    });
+
+    if (sesion.rol) {
+      mostrarPanel();
+    } else {
+      mostrarLogin();
+    }
   </script>
 </body>
 </html>
