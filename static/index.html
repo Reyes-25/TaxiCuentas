@@ -1051,6 +1051,7 @@
         </div>
         <button id="btnVolverFlotas" class="btn-sesion btn-volver oculto" type="button">Volver a Flotas</button>
         <a id="btnSoporte" class="btn-sesion oculto" href="#" target="_blank" rel="noopener noreferrer">Soporte WhatsApp</a>
+        <button id="btnConfiguracion" class="btn-sesion oculto" type="button">⚙️ Configuración</button>
         <button id="btnAñadir" class="btn-primario" type="button">Añadir Taxista</button>
         <button id="btnLogout" class="btn-sesion" type="button">Cerrar sesión</button>
       </div>
@@ -1155,6 +1156,35 @@
     </div>
   </div>
 
+  <div id="modalConfiguracion" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalConfiguracion"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="configuracionTitulo">
+      <div class="modal-cabecera">
+        <h2 id="configuracionTitulo">Configuración de la flota</h2>
+        <button id="btnCerrarConfiguracion" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="formTarifa" class="formulario">
+        <label class="campo">
+          Tarifa diaria (USD)
+          <input id="configTarifa" name="tarifa" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
+        </label>
+        <div class="modal-acciones">
+          <button id="btnGuardarTarifa" class="btn-guardar" type="submit">Guardar tarifa</button>
+        </div>
+      </form>
+      <form id="formHoraTope" class="formulario">
+        <label class="campo">
+          Hora tope de pago
+          <input id="configHoraTope" name="hora_tope" type="time" required>
+        </label>
+        <div class="modal-acciones">
+          <button id="btnGuardarHoraTope" class="btn-guardar" type="submit">Guardar hora tope</button>
+        </div>
+      </form>
+      <p id="errorConfiguracion" class="error-form" role="alert"></p>
+    </div>
+  </div>
+
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
     const contenedor = document.getElementById("lista");
@@ -1180,6 +1210,15 @@
     const btnVolverFlotas = document.getElementById("btnVolverFlotas");
     const btnLogout = document.getElementById("btnLogout");
     const btnSoporte = document.getElementById("btnSoporte");
+    const btnConfiguracion = document.getElementById("btnConfiguracion");
+    const modalConfiguracion = document.getElementById("modalConfiguracion");
+    const formTarifa = document.getElementById("formTarifa");
+    const formHoraTope = document.getElementById("formHoraTope");
+    const configTarifa = document.getElementById("configTarifa");
+    const configHoraTope = document.getElementById("configHoraTope");
+    const btnGuardarTarifa = document.getElementById("btnGuardarTarifa");
+    const btnGuardarHoraTope = document.getElementById("btnGuardarHoraTope");
+    const errorConfiguracion = document.getElementById("errorConfiguracion");
     const mensajeRol = document.getElementById("mensajeRol");
     const adminBarra = document.getElementById("adminBarra");
     const btnNuevoDueno = document.getElementById("btnNuevoDueno");
@@ -1216,7 +1255,8 @@
       token: sessionStorage.getItem("token") || ""
     };
 
-    const CUOTA_DIARIA = 15.0;
+    let CUOTA_DIARIA = 15.0;
+    let horaTopeActual = "18:00";
     const parametrosUrl = new URLSearchParams(window.location.search);
     const tokenInvitacion = parametrosUrl.get("invitacion");
     let invitacionActual = null;
@@ -1486,6 +1526,7 @@
 
       botonAnadir.classList.toggle("oculto", !puedeConfigurar);
       botonAnadir.disabled = !puedeConfigurar;
+      btnConfiguracion.classList.toggle("oculto", rol !== "DUENO");
     }
 
     function mostrarPanel() {
@@ -1517,6 +1558,7 @@
       cerrarModalPersonalizado();
       cerrarModalDueno();
       cerrarModalInvitacion();
+      cerrarModalConfiguracion();
       loginError.textContent = "";
       window.setTimeout(() => loginUsuario.focus(), 50);
     }
@@ -1530,6 +1572,8 @@
       sesion.duenoId = "";
       sesion.usuarioId = "";
       sesion.token = "";
+      CUOTA_DIARIA = 15.0;
+      horaTopeActual = "18:00";
       formLogin.reset();
       contenedor.innerHTML = '<div class="mensaje">Cargando datos de la flota...</div>';
     }
@@ -1622,6 +1666,14 @@
         if (sesion.rol === "SUPER_ADMIN") {
           soporteTelefono.value = datos.telefono_soporte || "";
         }
+        if (sesion.rol === "DUENO") {
+          if (datos.tarifa) {
+            CUOTA_DIARIA = Number(datos.tarifa);
+          }
+          if (datos.hora_tope) {
+            horaTopeActual = datos.hora_tope;
+          }
+        }
         if (telefono) {
           const mensaje = encodeURIComponent(
             "Hola, necesito soporte con mi cuenta de TaxiCuentas."
@@ -1665,6 +1717,50 @@
         mostrarModal("Error", error.message, null);
       } finally {
         btnGuardarSoporte.disabled = false;
+      }
+    }
+
+    function abrirModalConfiguracion() {
+      errorConfiguracion.textContent = "";
+      configTarifa.value = Number(CUOTA_DIARIA).toFixed(2);
+      configHoraTope.value = horaTopeActual;
+      modalConfiguracion.classList.add("abierto");
+      modalConfiguracion.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => configTarifa.focus(), 50);
+    }
+
+    function cerrarModalConfiguracion() {
+      modalConfiguracion.classList.remove("abierto");
+      modalConfiguracion.setAttribute("aria-hidden", "true");
+      errorConfiguracion.textContent = "";
+    }
+
+    async function guardarConfiguracionDueno(url, cuerpo, boton, mensajeExito) {
+      errorConfiguracion.textContent = "";
+      boton.disabled = true;
+      try {
+        const respuesta = await apiFetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cuerpo)
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalConfiguracion();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        await cargarSoporte();
+        cerrarModalConfiguracion();
+        mostrarModal("Configuración guardada", datos.mensaje || mensajeExito, null);
+        cargarPanel(duenoPanelActual());
+      } catch (error) {
+        errorConfiguracion.textContent = error.message;
+      } finally {
+        boton.disabled = false;
       }
     }
 
@@ -1895,6 +1991,39 @@
     document.querySelector("[data-cerrar='modalInvitacion']").addEventListener("click", cerrarModalInvitacion);
     btnGuardarSoporte.addEventListener("click", guardarSoporte);
 
+    btnConfiguracion.addEventListener("click", abrirModalConfiguracion);
+    document.getElementById("btnCerrarConfiguracion").addEventListener("click", cerrarModalConfiguracion);
+    document.querySelector("[data-cerrar='modalConfiguracion']").addEventListener("click", cerrarModalConfiguracion);
+
+    formTarifa.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      const tarifa = Number(configTarifa.value);
+      if (!Number.isFinite(tarifa) || tarifa <= 0) {
+        errorConfiguracion.textContent = "La tarifa debe ser mayor a cero.";
+        return;
+      }
+      guardarConfiguracionDueno(
+        "/api/configuracion/tarifa",
+        { nueva_tarifa: tarifa },
+        btnGuardarTarifa,
+        "Tarifa diaria actualizada."
+      );
+    });
+
+    formHoraTope.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      if (!configHoraTope.value) {
+        errorConfiguracion.textContent = "Seleccione la hora tope.";
+        return;
+      }
+      guardarConfiguracionDueno(
+        "/api/configuracion/hora-tope",
+        { nueva_hora: configHoraTope.value },
+        btnGuardarHoraTope,
+        "Hora tope actualizada."
+      );
+    });
+
     btnCopiarEnlace.addEventListener("click", async () => {
       if (!invitacionEnlace.value) {
         return;
@@ -2028,6 +2157,8 @@
       }
       if (!modalOverlay.classList.contains("modal-oculto")) {
         cerrarModalPersonalizado();
+      } else if (modalConfiguracion.classList.contains("abierto")) {
+        cerrarModalConfiguracion();
       } else if (modalInvitacion.classList.contains("abierto")) {
         cerrarModalInvitacion();
       } else if (modalDueno.classList.contains("abierto")) {

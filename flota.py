@@ -635,6 +635,88 @@ def guardar_telefono_soporte(conn, admin_id, telefono):
     return telefono
 
 
+def cambiar_tarifa(conn, dueno_id, nueva_tarifa):
+    """Inserta una nueva tarifa vigente desde hoy para la flota indicada."""
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    try:
+        nueva_tarifa = float(nueva_tarifa)
+    except (TypeError, ValueError):
+        raise ValueError("La tarifa debe ser un número válido.")
+    if not math.isfinite(nueva_tarifa) or nueva_tarifa <= 0:
+        raise ValueError("La tarifa debe ser mayor a cero.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    usuario = conn.execute(
+        """
+        SELECT id FROM Usuarios
+        WHERE dueno_id = ? AND rol = 'DUENO' AND activo = 1
+        ORDER BY id
+        LIMIT 1
+        """,
+        (dueno_id,),
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("No se encontró un usuario dueño para esta flota.")
+
+    vigente_desde = datetime.now().strftime("%Y-%m-%d")
+    conn.execute(
+        """
+        INSERT INTO HistorialCuotas
+            (dueno_id, monto, vigente_desde, modificado_por)
+        VALUES (?, ?, ?, ?)
+        """,
+        (dueno_id, nueva_tarifa, vigente_desde, usuario["id"]),
+    )
+    conn.commit()
+    return {"dueno_id": dueno_id, "monto": nueva_tarifa, "vigente_desde": vigente_desde}
+
+
+def cambiar_hora_tope(conn, dueno_id, nueva_hora):
+    """Actualiza la hora tope de la flota indicada."""
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    if not isinstance(nueva_hora, str):
+        raise ValueError("La hora tope debe tener formato HH:MM.")
+    try:
+        hora = datetime.strptime(nueva_hora, "%H:%M").strftime("%H:%M")
+    except ValueError:
+        raise ValueError("La hora tope debe tener formato HH:MM.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    existente = conn.execute(
+        "SELECT dueno_id FROM Configuracion WHERE dueno_id = ?",
+        (dueno_id,),
+    ).fetchone()
+    if existente is None:
+        conn.execute(
+            """
+            INSERT INTO Configuracion (dueno_id, hora_tope, zona_horaria)
+            VALUES (?, ?, 'America/Panama')
+            """,
+            (dueno_id, hora),
+        )
+    else:
+        conn.execute(
+            "UPDATE Configuracion SET hora_tope = ? WHERE dueno_id = ?",
+            (hora, dueno_id),
+        )
+    conn.commit()
+    return {"dueno_id": dueno_id, "hora_tope": hora}
+
+
 def esta_paz_y_salvo(conn, taxista_id, fecha_lunes):
     """Indica si el taxista tiene pagadas todas sus cuotas de lunes a sábado en la semana dada."""
     lunes = datetime.strptime(fecha_lunes, "%Y-%m-%d").date()
