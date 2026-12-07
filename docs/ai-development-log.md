@@ -116,3 +116,8 @@
         2. Implementación de la lógica de distribución de pagos (pagar deuda total o día individual).
         3. Creación de un sistema de Modales personalizados con CSS/JS (`#modal-overlay`) para reemplazar los `alert()` y `confirm()` nativos del navegador, manteniendo la estética del panel.
     *   **Evidencia:** `static/index.html` actualizado, `app.py` y `flota.py` con validación de pagos. 13 tests pasando y prueba E2E exitosa.
+
+    ### Fase 14: Actualización de Documentación Base
+*   **Agente:** Humano (Director)
+    *   **Tarea:** Actualización de `business-rules.md`, `api.md` y `acceptance-criteria.md` para reflejar las nuevas reglas de negocio implementadas (Hora Tope, Roles, Flujo de Pagos, Modales).
+    *   **Evidencia:** Specs sincronizadas con el código real.

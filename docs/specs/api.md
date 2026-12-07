@@ -29,3 +29,13 @@ Devuelve un arreglo de objetos JSON. Cada objeto representa un taxista.
     }
   }
 ]
+
+## 2. Iniciar Sesión (POST /api/login)
+**Descripción:** Autentica a un usuario.
+**Cuerpo (JSON):** `{"usuario": "cobrador", "contrasena": "123"}`
+**Respuesta (200 OK):** `{"id": 1, "rol": "COBRADOR", "dueno_id": 1}`
+
+## 3. Registrar Pago (POST /api/pagos)
+**Descripción:** Registra el pago de una cuota diaria.
+**Cuerpo (JSON):** `{"taxista_id": 1, "fecha_cuota": "2026-12-07", "monto": 15.0}`
+**Respuesta (200 OK):** `{"mensaje": "Pago registrado exitosamente"}`

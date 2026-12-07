@@ -18,3 +18,6 @@ Este documento define las pruebas de aceptación para las funciones del módulo 
 | **AC12** | `aprobar_domingo` | Prueba Negativa | El dueño intenta aprobar el domingo de un taxista que **NO está** en paz y salvo (deuda pendiente). | Lanza `ValueError` indicando que debe pagar deudas primero. |
 | **AC13** | `obtener_panel_calendario` | Validación Exitosa | Generar el panel para un dueño en una semana donde todos sus taxistas están al día. | Retorna una lista de diccionarios con todos los días en 'verde'. |
 | **AC14** | `obtener_panel_calendario` | Prueba Negativa | Un dueño intenta ver el panel de la flota de otro dueño (violación de acceso). | Retorna lista vacía o lanza `ValueError` de acceso denegado. |
+| **AC15** | `login` | Validación Exitosa | Autenticar usuario con credenciales correctas. | Retorna JSON con rol y dueno_id. |
+| **AC16** | `login` | Prueba Negativa | Autenticar usuario con contraseña incorrecta. | Retorna HTTP 401. |
+| **AC17** | `registrar_pago` | Validación Exitosa | Pagar la deuda total de un taxista desde el frontend. | Todos los LEDs rojos cambian a verdes. |
