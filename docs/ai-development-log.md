@@ -146,3 +146,9 @@
     *   **Tarea:** Implementación de la desactivación lógica de taxistas (Issue asignado en GitHub) y generación de enlace de WhatsApp. 
     *   **Evidencia:** Pull Request revisado y fusionado. 24 pruebas unitarias pasando en verde. Análisis de CodeQL exitoso.
     *   **Commit:** Merge automático de GitHub.
+
+    ### Fase 19: Lógica de Abonos y Aprobación del Dueño
+*   **Agente:** GitHub Copilot (VS Code)
+    *   **Tarea:** Implementación de la lógica de Solicitudes de Abono en `flota.py` (`solicitar_abono`, `aprobar_abono`, `rechazar_abono`). Creación de los endpoints correspondientes en `app.py` y adición de 3 pruebas unitarias en `tests/test_flota.py`.
+    *   **Evidencia:** 23 pruebas unitarias pasando en verde. Diseño atómico de aprobación de pagos y cálculo de deuda pendiente.
+    *   **Commit:** `[COPILOT] Implementación de Solicitudes de Abono (Backend y Pruebas)`
