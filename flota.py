@@ -213,6 +213,29 @@ def registrar_taxista(
     return True
 
 
+def desactivar_taxista(conn, usuario_id, taxista_id):
+    """Desactiva un taxista activo de la flota del dueño."""
+    usuario = conn.execute(
+        """
+        SELECT u.dueno_id FROM Usuarios u
+        JOIN Duenos d ON d.id = u.dueno_id
+        WHERE u.id = ? AND u.rol = 'DUENO' AND u.activo = 1 AND d.activo = 1
+        """,
+        (usuario_id,),
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("Permiso denegado: se requiere un dueño activo.")
+
+    resultado = conn.execute(
+        "UPDATE Taxistas SET activo = 0 WHERE id = ? AND dueno_id = ? AND activo = 1",
+        (taxista_id, usuario["dueno_id"]),
+    )
+    if resultado.rowcount == 0:
+        raise ValueError("Taxista no encontrado o no pertenece a su flota.")
+    conn.commit()
+    return True
+
+
 def calcular_deuda(conn, taxista_id, fecha_actual):
     """Calcula la deuda pendiente del taxista a la fecha indicada."""
     taxista = conn.execute(

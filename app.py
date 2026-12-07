@@ -2,6 +2,7 @@ import datetime
 import json
 import math
 import os
+import re
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
@@ -10,6 +11,7 @@ from db import get_connection
 from flota import (
     cambiar_estado_dueno,
     crear_invitacion_registro,
+    desactivar_taxista,
     generar_invitacion_recuperacion,
     guardar_telefono_soporte,
     obtener_invitacion,
@@ -38,7 +40,7 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         if cuerpo:
@@ -102,6 +104,14 @@ class Manejador(BaseHTTPRequestHandler):
             self._cambiar_estado_dueno()
         elif ruta.path == "/api/configuracion":
             self._guardar_configuracion()
+        else:
+            self._enviar_json(404, {"error": "Ruta no encontrada"})
+
+    def do_DELETE(self):
+        ruta = urllib.parse.urlparse(self.path)
+        coincidencia = re.fullmatch(r"/api/taxistas/([1-9][0-9]{0,17})", ruta.path)
+        if coincidencia:
+            self._desactivar_taxista(int(coincidencia.group(1)))
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -326,6 +336,24 @@ class Manejador(BaseHTTPRequestHandler):
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
             )
         except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _desactivar_taxista(self, taxista_id):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            desactivar_taxista(conn, usuario["id"], taxista_id)
+            self._enviar_json(
+                200, {"ok": True, "mensaje": "Taxista desactivado correctamente."}
+            )
+        except ValueError as exc:
             self._enviar_json(400, {"ok": False, "error": str(exc)})
         except Exception as exc:
             self._enviar_json(500, {"ok": False, "error": str(exc)})

@@ -222,6 +222,51 @@ class TestFlota(unittest.TestCase):
         self.assertEqual(len(panel[0]["dias"]), 7)
         self.assertIsNone(otro_panel[0]["telefono_whatsapp"])
 
+    def test_desactivar_taxista_conserva_historial_y_oculta_del_panel(self):
+        self._pagar(LUNES)
+        self.assertTrue(
+            flota.desactivar_taxista(self.conn, self.usuario_dueno_id, self.taxista_id)
+        )
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT activo FROM Taxistas WHERE id = ?", (self.taxista_id,)
+            ).fetchone()["activo"],
+            0,
+        )
+        self.assertEqual(self._contar_pagos(), 1)
+        self.assertEqual(flota.obtener_panel_calendario(self.conn, self.dueno_id, LUNES), [])
+        with self.assertRaises(ValueError):
+            flota.desactivar_taxista(self.conn, self.usuario_dueno_id, self.taxista_id)
+
+    def test_desactivar_taxista_exige_dueno_activo_y_flota_propia(self):
+        admin_id = self._insertar(
+            "INSERT INTO Usuarios (nombre_usuario, contrasena_hash, rol) "
+            "VALUES (?, ?, 'SUPER_ADMIN')",
+            ("admin", "hash"),
+        )
+        for usuario_id, taxista_id in (
+            (self.cobrador_id, self.taxista_id),
+            (admin_id, self.taxista_id),
+            (99999, self.taxista_id),
+            (self.usuario_dueno_id, self.otro_taxista_id),
+            (self.usuario_dueno_id, 99999),
+        ):
+            with self.subTest(usuario_id=usuario_id, taxista_id=taxista_id):
+                with self.assertRaises(ValueError):
+                    flota.desactivar_taxista(self.conn, usuario_id, taxista_id)
+
+        self.conn.execute("UPDATE Usuarios SET activo = 0 WHERE id = ?", (self.usuario_dueno_id,))
+        with self.assertRaises(ValueError):
+            flota.desactivar_taxista(self.conn, self.usuario_dueno_id, self.taxista_id)
+        self.conn.execute("UPDATE Usuarios SET activo = 1 WHERE id = ?", (self.usuario_dueno_id,))
+        self.conn.execute("UPDATE Duenos SET activo = 0 WHERE id = ?", (self.dueno_id,))
+        with self.assertRaises(ValueError):
+            flota.desactivar_taxista(self.conn, self.usuario_dueno_id, self.taxista_id)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM Taxistas WHERE activo = 1").fetchone()[0],
+            2,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
