@@ -140,3 +140,9 @@
     *   **Tarea:** Lectura del código de OpenCode. Detección de que el botón de configuración en el frontend estaba huérfano (sin lógica). Implementación del modal de configuración, conexión con los endpoints y dinamización de la `CUOTA_DIARIA` en `static/index.html`. Validación de sintaxis.
     *   **Evidencia:** 20 pruebas unitarias pasando en verde. Interfaz funcional. Este hito demuestra la resiliencia del flujo multiagente al poder relevar tareas entre agentes.
     *   **Commit:** `[COPILOT] Finalización de Configuración del Dueño...`
+
+    ### Fase 18: Delegación Asíncrona - Eliminación de Taxista (GitHub Copilot Cloud)
+*   **Agente:** GitHub Copilot Cloud (Agente Asíncrono)
+    *   **Tarea:** Implementación de la desactivación lógica de taxistas (Issue asignado en GitHub) y generación de enlace de WhatsApp. 
+    *   **Evidencia:** Pull Request revisado y fusionado. 24 pruebas unitarias pasando en verde. Análisis de CodeQL exitoso.
+    *   **Commit:** Merge automático de GitHub.
