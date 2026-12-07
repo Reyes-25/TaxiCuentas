@@ -1,10 +1,37 @@
 import math
+import re
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from db import get_connection
+from seguridad import generar_token, hash_token, hashear_contrasena
 
 EPSILON = 1e-9
+
+
+def _expira_en(horas):
+    return (datetime.now(timezone.utc) + timedelta(hours=horas)).strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+
+def _normalizar_telefono(telefono, obligatorio=False):
+    digitos = re.sub(r"\D", "", str(telefono or ""))
+    if not digitos and not obligatorio:
+        return None
+    if len(digitos) < 8:
+        raise ValueError("El teléfono de WhatsApp debe tener al menos 8 dígitos.")
+    return digitos
+
+
+def _verificar_superadmin(conn, usuario_id):
+    usuario = conn.execute(
+        "SELECT rol FROM Usuarios WHERE id = ? AND activo = 1", (usuario_id,)
+    ).fetchone()
+    if usuario is None or usuario["rol"] != "SUPER_ADMIN":
+        raise ValueError(
+            "Permiso denegado: se requiere un Super Administrador activo."
+        )
 
 
 def _parse_fecha(fecha_texto):
@@ -40,7 +67,7 @@ def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
     fecha_texto = fecha.isoformat()
 
     usuario = conn.execute(
-        "SELECT dueno_id FROM Usuarios WHERE id = ?", (usuario_id,)
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ?", (usuario_id,)
     ).fetchone()
     if usuario is None:
         raise ValueError("Usuario no encontrado.")
@@ -51,7 +78,10 @@ def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
     if taxista is None:
         raise ValueError("Taxista no encontrado.")
 
-    if usuario["dueno_id"] != taxista["dueno_id"]:
+    if (
+        usuario["rol"] != "SUPER_ADMIN"
+        and usuario["dueno_id"] != taxista["dueno_id"]
+    ):
         raise ValueError("Permiso denegado: el taxista no pertenece a la flota del usuario.")
 
     inicio = _parse_fecha(taxista["fecha_ingreso"])
@@ -133,7 +163,9 @@ def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
     return True
 
 
-def registrar_taxista(conn, usuario_id, nombre, placa, telefono_whatsapp):
+def registrar_taxista(
+    conn, usuario_id, nombre, placa, telefono_whatsapp, dueno_id=None
+):
     """Registra un taxista activo en la flota del usuario indicado."""
     if not nombre or not str(nombre).strip():
         raise ValueError("El nombre del taxista es obligatorio.")
@@ -141,12 +173,27 @@ def registrar_taxista(conn, usuario_id, nombre, placa, telefono_whatsapp):
         raise ValueError("La placa del taxista es obligatoria.")
 
     usuario = conn.execute(
-        "SELECT dueno_id FROM Usuarios WHERE id = ?", (usuario_id,)
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ?", (usuario_id,)
     ).fetchone()
     if usuario is None:
         raise ValueError("Usuario no encontrado.")
-    if usuario["dueno_id"] is None:
-        raise ValueError("Permiso denegado: el usuario no pertenece a una flota.")
+
+    if usuario["rol"] == "SUPER_ADMIN":
+        if dueno_id is None:
+            raise ValueError("Seleccione la flota donde se registrará el taxista.")
+        try:
+            dueno_destino = int(dueno_id)
+        except (TypeError, ValueError):
+            raise ValueError("La flota indicada no es válida.")
+        dueno = conn.execute(
+            "SELECT id FROM Duenos WHERE id = ? AND activo = 1", (dueno_destino,)
+        ).fetchone()
+        if dueno is None:
+            raise ValueError("La flota indicada no existe o está bloqueada.")
+    else:
+        if usuario["dueno_id"] is None:
+            raise ValueError("Permiso denegado: el usuario no pertenece a una flota.")
+        dueno_destino = usuario["dueno_id"]
 
     fecha_ingreso = datetime.now().strftime("%Y-%m-%d")
     conn.execute(
@@ -155,7 +202,7 @@ def registrar_taxista(conn, usuario_id, nombre, placa, telefono_whatsapp):
         VALUES (?, ?, ?, ?, ?, 1)
         """,
         (
-            usuario["dueno_id"],
+            dueno_destino,
             str(nombre).strip(),
             str(placa).strip(),
             str(telefono_whatsapp).strip() if telefono_whatsapp else None,
@@ -212,6 +259,382 @@ def calcular_deuda(conn, taxista_id, fecha_actual):
     return total_deuda
 
 
+def obtener_lista_duenos(conn):
+    """Devuelve cada dueño con su cantidad de taxistas activos y deuda total."""
+    fecha_actual = datetime.now().date().isoformat()
+    duenos = conn.execute(
+        """
+        SELECT
+            d.id,
+            d.nombre,
+            d.telefono,
+            d.activo,
+            COUNT(t.id) AS total_taxistas,
+            (
+                SELECT u.nombre_usuario
+                FROM Usuarios u
+                WHERE u.dueno_id = d.id AND u.rol = 'DUENO'
+                ORDER BY u.id
+                LIMIT 1
+            ) AS usuario
+        FROM Duenos d
+        LEFT JOIN Taxistas t
+            ON t.dueno_id = d.id AND t.activo = 1
+        GROUP BY d.id, d.nombre, d.telefono, d.activo
+        ORDER BY d.id
+        """
+    ).fetchall()
+
+    resultado = []
+    for dueno in duenos:
+        taxistas = conn.execute(
+            "SELECT id FROM Taxistas WHERE dueno_id = ? AND activo = 1",
+            (dueno["id"],),
+        ).fetchall()
+        deuda_total = sum(
+            calcular_deuda(conn, taxista["id"], fecha_actual)
+            for taxista in taxistas
+        )
+        resultado.append(
+            {
+                "id": dueno["id"],
+                "nombre": dueno["nombre"],
+                "telefono": dueno["telefono"] or "",
+                "activo": bool(dueno["activo"]),
+                "usuario": dueno["usuario"] or "",
+                "total_taxistas": dueno["total_taxistas"],
+                "deuda_total": round(float(deuda_total), 2),
+            }
+        )
+    return resultado
+
+
+def crear_invitacion_registro(
+    conn, admin_id, nombre, telefono, dueno_id=None
+):
+    """Crea un dueño nuevo o regenera su enlace de registro."""
+    _verificar_superadmin(conn, admin_id)
+
+    nombre = str(nombre or "").strip()
+    if not nombre:
+        raise ValueError("El nombre de la flota o del dueño es obligatorio.")
+    telefono = _normalizar_telefono(telefono, obligatorio=True)
+
+    if dueno_id is None:
+        cursor = conn.execute(
+            "INSERT INTO Duenos (nombre, telefono, activo) VALUES (?, ?, 1)",
+            (nombre, telefono),
+        )
+        dueno_id = cursor.lastrowid
+    else:
+        try:
+            dueno_id = int(dueno_id)
+        except (TypeError, ValueError):
+            raise ValueError("El dueño indicado no es válido.")
+
+        dueno = conn.execute(
+            "SELECT id FROM Duenos WHERE id = ?", (dueno_id,)
+        ).fetchone()
+        if dueno is None:
+            raise ValueError("Dueño no encontrado.")
+        ya_tiene_cuenta = conn.execute(
+            """
+            SELECT id FROM Usuarios
+            WHERE dueno_id = ? AND rol = 'DUENO'
+            LIMIT 1
+            """,
+            (dueno_id,),
+        ).fetchone()
+        if ya_tiene_cuenta is not None:
+            raise ValueError(
+                "El dueño ya tiene una cuenta. Use la opción de recuperación."
+            )
+        conn.execute(
+            "UPDATE Duenos SET nombre = ?, telefono = ?, activo = 1 WHERE id = ?",
+            (nombre, telefono, dueno_id),
+        )
+
+    conn.execute(
+        "UPDATE Invitaciones SET usado = 1 WHERE dueno_id = ? AND usado = 0",
+        (dueno_id,),
+    )
+
+    token = generar_token()
+    expira = _expira_en(24 * 7)
+    conn.execute(
+        """
+        INSERT INTO Invitaciones (token_hash, dueno_id, tipo, fecha_expiracion)
+        VALUES (?, ?, 'REGISTRO', ?)
+        """,
+        (hash_token(token), dueno_id, expira),
+    )
+    conn.commit()
+    return {
+        "dueno_id": dueno_id,
+        "nombre": nombre,
+        "telefono": telefono,
+        "tipo": "REGISTRO",
+        "token": token,
+        "expira_en": expira,
+    }
+
+
+def generar_invitacion_recuperacion(conn, admin_id, dueno_id):
+    """Genera un enlace de un solo uso para recuperar o cambiar el acceso."""
+    _verificar_superadmin(conn, admin_id)
+
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    dueno = conn.execute(
+        "SELECT id, nombre, telefono FROM Duenos WHERE id = ?", (dueno_id,)
+    ).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    usuario = conn.execute(
+        """
+        SELECT id, nombre_usuario
+        FROM Usuarios
+        WHERE dueno_id = ? AND rol = 'DUENO' AND activo = 1
+        ORDER BY id
+        LIMIT 1
+        """,
+        (dueno_id,),
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("El dueño todavía no tiene una cuenta registrada.")
+
+    conn.execute(
+        "UPDATE Invitaciones SET usado = 1 WHERE dueno_id = ? AND usado = 0",
+        (dueno_id,),
+    )
+    token = generar_token()
+    expira = _expira_en(24)
+    conn.execute(
+        """
+        INSERT INTO Invitaciones (token_hash, dueno_id, tipo, fecha_expiracion)
+        VALUES (?, ?, 'RECUPERACION', ?)
+        """,
+        (hash_token(token), dueno_id, expira),
+    )
+    conn.commit()
+    return {
+        "dueno_id": dueno_id,
+        "nombre": dueno["nombre"],
+        "telefono": dueno["telefono"] or "",
+        "usuario": usuario["nombre_usuario"],
+        "tipo": "RECUPERACION",
+        "token": token,
+        "expira_en": expira,
+    }
+
+
+def obtener_invitacion(conn, token):
+    """Devuelve una invitación válida a partir de su token plano."""
+    if not token:
+        return None
+
+    fila = conn.execute(
+        """
+        SELECT
+            i.dueno_id,
+            i.tipo,
+            i.fecha_expiracion,
+            d.nombre,
+            d.telefono,
+            (
+                SELECT u.nombre_usuario
+                FROM Usuarios u
+                WHERE u.dueno_id = d.id AND u.rol = 'DUENO'
+                ORDER BY u.id
+                LIMIT 1
+            ) AS usuario
+        FROM Invitaciones i
+        JOIN Duenos d ON d.id = i.dueno_id
+        WHERE i.token_hash = ?
+          AND i.usado = 0
+          AND datetime(i.fecha_expiracion) > datetime('now')
+        """,
+        (hash_token(token),),
+    ).fetchone()
+    if fila is None:
+        return None
+
+    return {
+        "dueno_id": fila["dueno_id"],
+        "nombre": fila["nombre"],
+        "telefono": fila["telefono"] or "",
+        "usuario": fila["usuario"] or "",
+        "tipo": fila["tipo"],
+        "expira_en": fila["fecha_expiracion"],
+    }
+
+
+def registrar_desde_invitacion(
+    conn, token, nombre_usuario, contrasena, telefono=None
+):
+    """Completa el registro inicial o la recuperación de un dueño."""
+    invitacion = obtener_invitacion(conn, token)
+    if invitacion is None:
+        raise ValueError("El enlace no es válido o ya expiró.")
+
+    nombre_usuario = str(nombre_usuario or "").strip()
+    if len(nombre_usuario) < 3 or len(nombre_usuario) > 40:
+        raise ValueError("El usuario debe tener entre 3 y 40 caracteres.")
+    if " " in nombre_usuario:
+        raise ValueError("El usuario no puede contener espacios.")
+
+    if not isinstance(contrasena, str) or len(contrasena) < 6:
+        raise ValueError("La contraseña debe tener al menos 6 caracteres.")
+
+    telefono = _normalizar_telefono(
+        telefono if telefono is not None else invitacion["telefono"],
+        obligatorio=True,
+    )
+
+    if invitacion["tipo"] == "REGISTRO":
+        existente = conn.execute(
+            "SELECT id FROM Usuarios WHERE nombre_usuario = ?", (nombre_usuario,)
+        ).fetchone()
+        if existente is not None:
+            raise ValueError("El nombre de usuario ya está en uso.")
+
+        ya_tiene_cuenta = conn.execute(
+            """
+            SELECT id FROM Usuarios
+            WHERE dueno_id = ? AND rol = 'DUENO'
+            ORDER BY id
+            LIMIT 1
+            """,
+            (invitacion["dueno_id"],),
+        ).fetchone()
+        if ya_tiene_cuenta is not None:
+            raise ValueError(
+                "Este dueño ya tiene una cuenta. Solicite un enlace de recuperación."
+            )
+
+        cursor = conn.execute(
+            """
+            INSERT INTO Usuarios
+                (dueno_id, nombre_usuario, contrasena_hash, rol, activo)
+            VALUES (?, ?, ?, 'DUENO', 1)
+            """,
+            (
+                invitacion["dueno_id"],
+                nombre_usuario,
+                hashear_contrasena(contrasena),
+            ),
+        )
+        usuario_id = cursor.lastrowid
+    else:
+        usuario = conn.execute(
+            """
+            SELECT id, nombre_usuario FROM Usuarios
+            WHERE dueno_id = ? AND rol = 'DUENO'
+            ORDER BY id
+            LIMIT 1
+            """,
+            (invitacion["dueno_id"],),
+        ).fetchone()
+        if usuario is None:
+            raise ValueError("El dueño todavía no tiene una cuenta registrada.")
+
+        existente = conn.execute(
+            "SELECT id FROM Usuarios WHERE nombre_usuario = ?", (nombre_usuario,)
+        ).fetchone()
+        if existente is not None and existente["id"] != usuario["id"]:
+            raise ValueError("El nombre de usuario ya está en uso.")
+
+        usuario_id = usuario["id"]
+        conn.execute(
+            """
+            UPDATE Usuarios
+            SET contrasena_hash = ?, nombre_usuario = ?, activo = 1
+            WHERE id = ?
+            """,
+            (hashear_contrasena(contrasena), nombre_usuario, usuario_id),
+        )
+        conn.execute("DELETE FROM Sesiones WHERE usuario_id = ?", (usuario_id,))
+
+    if invitacion["tipo"] == "REGISTRO":
+        conn.execute(
+            "UPDATE Duenos SET telefono = ?, activo = 1 WHERE id = ?",
+            (telefono, invitacion["dueno_id"]),
+        )
+    else:
+        conn.execute(
+            "UPDATE Duenos SET telefono = ? WHERE id = ?",
+            (telefono, invitacion["dueno_id"]),
+        )
+    conn.execute(
+        "UPDATE Invitaciones SET usado = 1 WHERE token_hash = ?",
+        (hash_token(token),),
+    )
+    conn.commit()
+    return {
+        "usuario_id": usuario_id,
+        "dueno_id": invitacion["dueno_id"],
+        "nombre_usuario": nombre_usuario,
+        "rol": "DUENO",
+    }
+
+
+def cambiar_estado_dueno(conn, admin_id, dueno_id, activo):
+    """Bloquea o desbloquea el acceso de todos los usuarios de un dueño."""
+    _verificar_superadmin(conn, admin_id)
+
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    nuevo_estado = 1 if activo else 0
+    conn.execute(
+        "UPDATE Duenos SET activo = ? WHERE id = ?", (nuevo_estado, dueno_id)
+    )
+    if nuevo_estado == 0:
+        conn.execute(
+            """
+            DELETE FROM Sesiones
+            WHERE usuario_id IN (
+                SELECT id FROM Usuarios WHERE dueno_id = ?
+            )
+            """,
+            (dueno_id,),
+        )
+    conn.commit()
+    return bool(nuevo_estado)
+
+
+def obtener_telefono_soporte(conn):
+    fila = conn.execute(
+        "SELECT valor FROM ConfiguracionGlobal WHERE clave = 'telefono_soporte'"
+    ).fetchone()
+    return fila["valor"] if fila else ""
+
+
+def guardar_telefono_soporte(conn, admin_id, telefono):
+    _verificar_superadmin(conn, admin_id)
+    telefono = _normalizar_telefono(telefono, obligatorio=True)
+    conn.execute(
+        """
+        INSERT INTO ConfiguracionGlobal (clave, valor)
+        VALUES ('telefono_soporte', ?)
+        ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor
+        """,
+        (telefono,),
+    )
+    conn.commit()
+    return telefono
+
+
 def esta_paz_y_salvo(conn, taxista_id, fecha_lunes):
     """Indica si el taxista tiene pagadas todas sus cuotas de lunes a sábado en la semana dada."""
     lunes = datetime.strptime(fecha_lunes, "%Y-%m-%d").date()
@@ -263,12 +686,15 @@ def aprobar_domingo(conn, usuario_id, solicitud_id):
         raise ValueError("Solicitud no encontrada.")
 
     usuario = conn.execute(
-        "SELECT dueno_id FROM Usuarios WHERE id = ?", (usuario_id,)
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ?", (usuario_id,)
     ).fetchone()
     if usuario is None:
         raise ValueError("Usuario no encontrado.")
 
-    if usuario["dueno_id"] != solicitud["taxista_dueno_id"]:
+    if (
+        usuario["rol"] != "SUPER_ADMIN"
+        and usuario["dueno_id"] != solicitud["taxista_dueno_id"]
+    ):
         raise ValueError("Permiso denegado: la solicitud no pertenece a su flota.")
 
     domingo = datetime.strptime(solicitud["fecha_domingo"], "%Y-%m-%d").date()

@@ -121,3 +121,15 @@
 *   **Agente:** Humano (Director)
     *   **Tarea:** Actualización de `business-rules.md`, `api.md` y `acceptance-criteria.md` para reflejar las nuevas reglas de negocio implementadas (Hora Tope, Roles, Flujo de Pagos, Modales).
     *   **Evidencia:** Specs sincronizadas con el código real.
+
+    ### Fase 15: Backend del Panel de Super Admin
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Creación de `obtener_lista_duenos` en `flota.py` (cálculo de taxistas y deuda total por flota) y endpoint `GET /api/duenos` en `app.py`.
+    *   **Evidencia:** Funciones implementadas y verificadas con 13 tests y prueba E2E.
+
+    ### Fase 16: Expansión del Backend y Seguridad (Fase 2)
+*   **Agente:** OpenCode (Terminal)
+    *   **Tarea:** Implementación de un sistema completo de seguridad y gestión de usuarios (Auth con Token Bearer, PBKDF2, invitaciones, recuperación de cuentas, bloqueo de usuarios y soporte por WhatsApp). Base de datos demo repoblada con roles de prueba.
+    *   **Evidencia:** 20 tests pasando, `node --check` OK, y prueba E2E exitosa. Servidor corriendo en el puerto 8000.
+*   **Nota del Director:** Se expandió el alcance del Issue #2 para incluir la seguridad y gestión de identidades, requisito fundamental para la versión final.
+

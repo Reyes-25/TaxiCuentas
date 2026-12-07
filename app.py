@@ -4,14 +4,32 @@ import math
 import os
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
-
 from socketserver import ThreadingTCPServer
 
 from db import get_connection
-from flota import obtener_panel_calendario, registrar_pago, registrar_taxista
+from flota import (
+    cambiar_estado_dueno,
+    crear_invitacion_registro,
+    generar_invitacion_recuperacion,
+    guardar_telefono_soporte,
+    obtener_invitacion,
+    obtener_lista_duenos,
+    obtener_panel_calendario,
+    obtener_telefono_soporte,
+    registrar_desde_invitacion,
+    registrar_pago,
+    registrar_taxista,
+)
+from seguridad import (
+    generar_token,
+    hash_token,
+    verificar_contrasena,
+)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "static", "index.html")
+DURACION_SESION_HORAS = 12
+PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -21,7 +39,7 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         if cuerpo:
             self.wfile.write(cuerpo)
@@ -29,6 +47,19 @@ class Manejador(BaseHTTPRequestHandler):
     def _enviar_json(self, codigo, datos):
         cuerpo = json.dumps(datos, ensure_ascii=False).encode("utf-8")
         self._enviar(codigo, cuerpo, "application/json; charset=utf-8")
+
+    def _leer_json(self):
+        longitud = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            cuerpo = self.rfile.read(longitud) if longitud else b"{}"
+            datos = json.loads(cuerpo.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._enviar_json(400, {"ok": False, "error": "JSON invalido."})
+            return None
+        if not isinstance(datos, dict):
+            self._enviar_json(400, {"ok": False, "error": "JSON invalido."})
+            return None
+        return datos
 
     def do_OPTIONS(self):
         self._enviar(204, b"", "text/plain; charset=utf-8")
@@ -40,6 +71,14 @@ class Manejador(BaseHTTPRequestHandler):
             self._servir_index()
         elif ruta.path == "/api/panel":
             self._servir_panel(ruta.query)
+        elif ruta.path == "/api/duenos":
+            self._servir_duenos()
+        elif ruta.path == "/api/invitacion":
+            self._servir_invitacion(ruta.query)
+        elif ruta.path == "/api/configuracion":
+            self._servir_configuracion()
+        elif ruta.path == "/api/sesion":
+            self._servir_sesion()
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -51,6 +90,18 @@ class Manejador(BaseHTTPRequestHandler):
             self._registrar_pago()
         elif ruta.path == "/api/login":
             self._login()
+        elif ruta.path == "/api/logout":
+            self._logout()
+        elif ruta.path == "/api/registro":
+            self._registro()
+        elif ruta.path == "/api/duenos/invitacion":
+            self._crear_invitacion()
+        elif ruta.path == "/api/duenos/recuperacion":
+            self._generar_recuperacion()
+        elif ruta.path == "/api/duenos/estado":
+            self._cambiar_estado_dueno()
+        elif ruta.path == "/api/configuracion":
+            self._guardar_configuracion()
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -68,22 +119,127 @@ class Manejador(BaseHTTPRequestHandler):
 
         self._enviar(200, contenido, "text/html; charset=utf-8")
 
+    def _token_de_peticion(self):
+        encabezado = self.headers.get("Authorization", "")
+        if not encabezado.startswith("Bearer "):
+            return None
+        return encabezado[7:].strip() or None
+
+    def _crear_sesion(self, conn, usuario_id):
+        token = generar_token()
+        expira = (
+            datetime.datetime.now(datetime.timezone.utc)
+            + datetime.timedelta(hours=DURACION_SESION_HORAS)
+        ).strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            """
+            INSERT INTO Sesiones (token_hash, usuario_id, fecha_expiracion)
+            VALUES (?, ?, ?)
+            """,
+            (hash_token(token), usuario_id, expira),
+        )
+        conn.commit()
+        return token
+
+    def _requerir_sesion(self, roles=None):
+        token = self._token_de_peticion()
+        if not token:
+            self._enviar_json(401, {"ok": False, "error": "Sesión requerida."})
+            return None
+
+        conn = get_connection()
+        try:
+            fila = conn.execute(
+                """
+                SELECT
+                    s.usuario_id AS id,
+                    u.nombre_usuario,
+                    u.rol,
+                    u.dueno_id,
+                    u.activo AS usuario_activo,
+                    d.activo AS dueno_activo,
+                    d.nombre AS dueno_nombre
+                FROM Sesiones s
+                JOIN Usuarios u ON u.id = s.usuario_id
+                LEFT JOIN Duenos d ON d.id = u.dueno_id
+                WHERE s.token_hash = ?
+                  AND datetime(s.fecha_expiracion) > datetime('now')
+                """,
+                (hash_token(token),),
+            ).fetchone()
+        finally:
+            conn.close()
+
+        if fila is None:
+            self._enviar_json(
+                401, {"ok": False, "error": "Sesión inválida o expirada."}
+            )
+            return None
+        if not fila["usuario_activo"]:
+            self._enviar_json(403, {"ok": False, "error": "Usuario bloqueado."})
+            return None
+        if (
+            fila["rol"] != "SUPER_ADMIN"
+            and (fila["dueno_id"] is None or not fila["dueno_activo"])
+        ):
+            self._enviar_json(
+                403,
+                {
+                    "ok": False,
+                    "error": "Acceso bloqueado por el administrador.",
+                },
+            )
+            return None
+        if roles is not None and fila["rol"] not in roles:
+            self._enviar_json(403, {"ok": False, "error": "Permiso denegado."})
+            return None
+
+        return dict(fila)
+
+    def _servir_sesion(self):
+        usuario = self._requerir_sesion()
+        if usuario is None:
+            return
+        self._enviar_json(
+            200,
+            {
+                "ok": True,
+                "id": usuario["id"],
+                "nombre_usuario": usuario["nombre_usuario"],
+                "rol": usuario["rol"],
+                "dueno_id": usuario["dueno_id"],
+                "dueno_nombre": usuario["dueno_nombre"],
+            },
+        )
+
     def _servir_panel(self, query):
+        usuario = self._requerir_sesion()
+        if usuario is None:
+            return
+
         parametros = urllib.parse.parse_qs(query)
         dueno_id = parametros.get("dueno_id", [None])[0]
 
         conn = get_connection()
         try:
-            if dueno_id is None:
-                fila = conn.execute(
-                    "SELECT id FROM Duenos WHERE activo = 1 ORDER BY id LIMIT 1"
-                ).fetchone()
-                if fila is None:
-                    self._enviar_json(200, [])
-                    return
-                dueno_id = fila["id"]
+            if usuario["rol"] == "SUPER_ADMIN":
+                if dueno_id is None:
+                    fila = conn.execute(
+                        "SELECT id FROM Duenos WHERE activo = 1 ORDER BY id LIMIT 1"
+                    ).fetchone()
+                    if fila is None:
+                        self._enviar_json(200, [])
+                        return
+                    dueno_id = fila["id"]
+                else:
+                    dueno_id = int(dueno_id)
             else:
-                dueno_id = int(dueno_id)
+                if usuario["dueno_id"] is None:
+                    self._enviar_json(
+                        403, {"ok": False, "error": "El usuario no tiene flota."}
+                    )
+                    return
+                dueno_id = usuario["dueno_id"]
 
             fecha_actual = datetime.date.today().isoformat()
             hora_actual = datetime.datetime.now().strftime("%H:%M")
@@ -98,24 +254,73 @@ class Manejador(BaseHTTPRequestHandler):
         finally:
             conn.close()
 
-    def _crear_taxista(self):
-        longitud = int(self.headers.get("Content-Length", 0) or 0)
-        try:
-            cuerpo = self.rfile.read(longitud) if longitud else b"{}"
-            datos = json.loads(cuerpo.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            self._enviar_json(400, {"error": "JSON invalido."})
+    def _servir_duenos(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
             return
 
         conn = get_connection()
         try:
-            usuario_id = int(datos.get("usuario_id", 1))
+            self._enviar_json(200, obtener_lista_duenos(conn))
+        except Exception as exc:
+            self._enviar_json(500, {"error": str(exc)})
+        finally:
+            conn.close()
+
+    def _servir_invitacion(self, query):
+        parametros = urllib.parse.parse_qs(query)
+        token = parametros.get("token", [None])[0]
+        conn = get_connection()
+        try:
+            invitacion = obtener_invitacion(conn, token)
+            if invitacion is None:
+                self._enviar_json(
+                    404,
+                    {"ok": False, "error": "El enlace no es válido o ya expiró."},
+                )
+                return
+            self._enviar_json(200, {"ok": True, **invitacion})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _servir_configuracion(self):
+        usuario = self._requerir_sesion()
+        if usuario is None:
+            return
+        conn = get_connection()
+        try:
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "telefono_soporte": obtener_telefono_soporte(conn),
+                },
+            )
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _crear_taxista(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN", "DUENO"))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
             registrar_taxista(
                 conn,
-                usuario_id,
+                usuario["id"],
                 datos.get("nombre"),
                 datos.get("placa"),
                 datos.get("telefono_whatsapp"),
+                datos.get("dueno_id"),
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
@@ -128,12 +333,12 @@ class Manejador(BaseHTTPRequestHandler):
             conn.close()
 
     def _registrar_pago(self):
-        longitud = int(self.headers.get("Content-Length", 0) or 0)
-        try:
-            cuerpo = self.rfile.read(longitud) if longitud else b"{}"
-            datos = json.loads(cuerpo.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            self._enviar_json(400, {"error": "JSON invalido."})
+        usuario = self._requerir_sesion(("SUPER_ADMIN", "DUENO", "COBRADOR"))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
             return
 
         try:
@@ -147,7 +352,6 @@ class Manejador(BaseHTTPRequestHandler):
             monto = float(datos["monto"])
             if not math.isfinite(monto):
                 raise ValueError
-            usuario_id = int(datos.get("usuario_id", 1))
         except (KeyError, TypeError, ValueError):
             self._enviar_json(
                 400,
@@ -163,7 +367,9 @@ class Manejador(BaseHTTPRequestHandler):
 
         conn = get_connection()
         try:
-            registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto)
+            registrar_pago(
+                conn, usuario["id"], taxista_id, fecha_cuota, monto
+            )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Pago registrado correctamente."}
             )
@@ -175,12 +381,8 @@ class Manejador(BaseHTTPRequestHandler):
             conn.close()
 
     def _login(self):
-        longitud = int(self.headers.get("Content-Length", 0) or 0)
-        try:
-            cuerpo = self.rfile.read(longitud) if longitud else b"{}"
-            datos = json.loads(cuerpo.decode("utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            self._enviar_json(400, {"error": "JSON invalido."})
+        datos = self._leer_json()
+        if datos is None:
             return
 
         usuario = datos.get("usuario")
@@ -196,27 +398,216 @@ class Manejador(BaseHTTPRequestHandler):
         try:
             fila = conn.execute(
                 """
-                SELECT id, rol, dueno_id
-                FROM Usuarios
-                WHERE nombre_usuario = ? AND contrasena_hash = ? AND activo = 1
+                SELECT
+                    u.id,
+                    u.nombre_usuario,
+                    u.rol,
+                    u.dueno_id,
+                    u.contrasena_hash,
+                    u.activo,
+                    d.activo AS dueno_activo,
+                    d.nombre AS dueno_nombre
+                FROM Usuarios u
+                LEFT JOIN Duenos d ON d.id = u.dueno_id
+                WHERE u.nombre_usuario = ?
                 """,
-                (usuario, contrasena),
+                (usuario,),
             ).fetchone()
-            if fila is None:
+            if fila is None or not verificar_contrasena(
+                contrasena, fila["contrasena_hash"]
+            ):
                 self._enviar_json(
                     401, {"ok": False, "error": "Credenciales invalidas."}
                 )
                 return
 
+            if not fila["activo"]:
+                self._enviar_json(
+                    403, {"ok": False, "error": "Usuario bloqueado."}
+                )
+                return
+            if (
+                fila["rol"] != "SUPER_ADMIN"
+                and (fila["dueno_id"] is None or not fila["dueno_activo"])
+            ):
+                self._enviar_json(
+                    403,
+                    {
+                        "ok": False,
+                        "error": "Acceso bloqueado por el administrador.",
+                    },
+                )
+                return
+
+            token = self._crear_sesion(conn, fila["id"])
             self._enviar_json(
                 200,
                 {
                     "ok": True,
+                    "token": token,
                     "id": fila["id"],
+                    "nombre_usuario": fila["nombre_usuario"],
                     "rol": fila["rol"],
                     "dueno_id": fila["dueno_id"],
+                    "dueno_nombre": fila["dueno_nombre"],
                 },
             )
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _logout(self):
+        token = self._token_de_peticion()
+        if token:
+            conn = get_connection()
+            try:
+                conn.execute(
+                    "DELETE FROM Sesiones WHERE token_hash = ?",
+                    (hash_token(token),),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+        self._enviar_json(200, {"ok": True})
+
+    def _registro(self):
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            resultado = registrar_desde_invitacion(
+                conn,
+                datos.get("token"),
+                datos.get("nombre_usuario"),
+                datos.get("contrasena"),
+                datos.get("telefono"),
+            )
+            self._enviar_json(
+                201,
+                {
+                    "ok": True,
+                    "mensaje": "Cuenta registrada correctamente.",
+                    **resultado,
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _crear_invitacion(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            resultado = crear_invitacion_registro(
+                conn,
+                usuario["id"],
+                datos.get("nombre"),
+                datos.get("telefono"),
+                datos.get("dueno_id"),
+            )
+            self._enviar_json(201, {"ok": True, **resultado})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _generar_recuperacion(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            resultado = generar_invitacion_recuperacion(
+                conn, usuario["id"], datos.get("dueno_id")
+            )
+            self._enviar_json(201, {"ok": True, **resultado})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _cambiar_estado_dueno(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            activo = cambiar_estado_dueno(
+                conn,
+                usuario["id"],
+                datos.get("dueno_id"),
+                bool(datos.get("activo")),
+            )
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "activo": activo,
+                    "mensaje": (
+                        "Acceso del dueño desbloqueado."
+                        if activo
+                        else "Acceso del dueño bloqueado."
+                    ),
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _guardar_configuracion(self):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            telefono = guardar_telefono_soporte(
+                conn, usuario["id"], datos.get("telefono_soporte")
+            )
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "telefono_soporte": telefono,
+                    "mensaje": "WhatsApp de soporte actualizado.",
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
         except Exception as exc:
             self._enviar_json(500, {"ok": False, "error": str(exc)})
         finally:
@@ -228,9 +619,9 @@ class Servidor(ThreadingTCPServer):
 
 
 def main():
-    direccion = ("", 8000)
+    direccion = ("", PUERTO)
     with Servidor(direccion, Manejador) as servidor:
-        print("Servidor iniciado en http://localhost:8000")
+        print(f"Servidor iniciado en http://localhost:{PUERTO}")
         servidor.serve_forever()
 
 

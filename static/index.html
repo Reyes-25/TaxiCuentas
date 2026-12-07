@@ -150,6 +150,193 @@
       gap: 12px;
     }
 
+    .duenos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .duenos .mensaje {
+      grid-column: 1 / -1;
+    }
+
+    .tarjeta-dueno {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+      width: 100%;
+      padding: 20px;
+      color: var(--texto);
+      background: linear-gradient(135deg, var(--panel-claro), var(--panel));
+      border: 1px solid var(--borde);
+      border-left: 5px solid var(--amarillo);
+      border-radius: 14px;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .tarjeta-dueno:hover,
+    .tarjeta-dueno:focus-visible {
+      transform: translateY(-3px);
+      border-color: var(--amarillo);
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 204, 0, 0.16);
+      outline: none;
+    }
+
+    .dueno-nombre {
+      color: var(--texto);
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .dueno-datos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      width: 100%;
+    }
+
+    .dueno-dato {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: var(--texto-suave);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .dueno-dato strong {
+      color: var(--amarillo);
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 1.05rem;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .dueno-dato strong.cero {
+      color: var(--verde);
+    }
+
+    .dueno-accion {
+      margin-top: auto;
+      color: var(--amarillo);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .dueno-item {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .tarjeta-dueno.dueno-bloqueado {
+      border-left-color: var(--rojo);
+      opacity: 0.82;
+    }
+
+    .dueno-estado {
+      display: inline-block;
+      padding: 3px 7px;
+      color: #ffc5cb;
+      background: rgba(255, 59, 78, 0.12);
+      border: 1px solid rgba(255, 59, 78, 0.42);
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .dueno-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dueno-acciones button,
+    .dueno-acciones a {
+      padding: 7px 10px;
+      color: var(--texto-suave);
+      background: #202020;
+      border: 1px solid var(--borde);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .dueno-acciones button:hover,
+    .dueno-acciones a:hover {
+      color: var(--amarillo);
+      border-color: var(--amarillo);
+    }
+
+    .dueno-acciones button.peligro {
+      color: #ff9ba5;
+      border-color: rgba(255, 59, 78, 0.4);
+    }
+
+    .admin-barra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      background: rgba(24, 24, 24, 0.9);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+    }
+
+    .soporte-caja {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .soporte-caja .campo {
+      min-width: 210px;
+    }
+
+    .enlace-invitacion {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 12px;
+      color: var(--amarillo);
+      background: #0e0e0e;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.78rem;
+      outline: none;
+    }
+
+    .modal-acciones a.boton-amarillo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .registro-panel .btn-sesion {
+      width: 100%;
+    }
+
     .fila {
       display: grid;
       grid-template-columns: minmax(160px, 1fr) minmax(400px, 1.9fr) auto;
@@ -724,6 +911,16 @@
       border-color: #666666;
     }
 
+    .btn-volver {
+      color: var(--amarillo);
+      border-color: rgba(255, 204, 0, 0.45);
+    }
+
+    .btn-volver:hover {
+      color: var(--amarillo-claro);
+      border-color: var(--amarillo);
+    }
+
     @media (max-width: 980px) {
       .fila {
         grid-template-columns: 1fr;
@@ -807,7 +1004,36 @@
       </label>
       <p id="loginError" class="login-error" role="alert"></p>
       <button id="btnLogin" class="btn-login" type="submit">Entrar al Panel</button>
-      <p class="login-ayuda">Demo: usuario <strong>dueno</strong> o <strong>cobrador</strong> / contraseña <strong>123</strong></p>
+      <p class="login-ayuda">Demo: <strong>admin</strong> / <strong>admin123</strong>, <strong>dueno</strong> o <strong>cobrador</strong> / <strong>123</strong></p>
+    </form>
+  </section>
+
+  <section id="pantallaRegistro" class="login-pantalla oculto">
+    <form id="formRegistro" class="login-panel registro-panel">
+      <div>
+        <span class="login-icono" aria-hidden="true"></span>
+        <h1>TAXICUENTAS <span>Registro</span></h1>
+      </div>
+      <p id="registroDescripcion" class="login-descripcion"></p>
+      <label id="registroCampoNombre" class="campo">
+        Flota
+        <input id="registroNombre" type="text" readonly>
+      </label>
+      <label class="campo">
+        Usuario
+        <input id="registroUsuario" name="usuario" type="text" required autocomplete="username" placeholder="Ej. flota-panama">
+      </label>
+      <label class="campo">
+        WhatsApp
+        <input id="registroTelefono" name="telefono" type="tel" required autocomplete="tel" placeholder="Ej. 50760000000">
+      </label>
+      <label class="campo">
+        Contraseña
+        <input id="registroContrasena" name="contrasena" type="password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+      </label>
+      <p id="registroError" class="login-error" role="alert"></p>
+      <button id="btnRegistro" class="btn-login" type="submit">Crear cuenta</button>
+      <button id="btnVolverLogin" class="btn-sesion" type="button">Volver al inicio de sesión</button>
     </form>
   </section>
 
@@ -823,10 +1049,25 @@
           <span class="pulso"></span>
           <span>Sistema en linea</span>
         </div>
+        <button id="btnVolverFlotas" class="btn-sesion btn-volver oculto" type="button">Volver a Flotas</button>
+        <a id="btnSoporte" class="btn-sesion oculto" href="#" target="_blank" rel="noopener noreferrer">Soporte WhatsApp</a>
         <button id="btnAñadir" class="btn-primario" type="button">Añadir Taxista</button>
         <button id="btnLogout" class="btn-sesion" type="button">Cerrar sesión</button>
       </div>
     </header>
+
+    <section id="adminBarra" class="admin-barra oculto">
+      <button id="btnNuevoDueno" class="btn-primario" type="button">Nuevo Dueño / Enviar Link</button>
+      <div class="soporte-caja">
+        <label class="campo" for="soporteTelefono">
+          WhatsApp soporte
+          <input id="soporteTelefono" type="tel" placeholder="Ej. 50760000000">
+        </label>
+        <button id="btnGuardarSoporte" class="btn-sesion" type="button">Guardar</button>
+      </div>
+    </section>
+
+    <section id="listaDuenos" class="duenos oculto" aria-live="polite"></section>
 
     <section id="lista" class="lista" aria-live="polite">
       <div class="mensaje">Cargando datos de la flota...</div>
@@ -873,9 +1114,51 @@
     </div>
   </div>
 
+  <div id="modalDueno" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalDueno"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalDuenoTitulo">
+      <div class="modal-cabecera">
+        <h2 id="modalDuenoTitulo">Nuevo Dueño</h2>
+        <button id="btnCerrarDueno" class="btn-cerrar" type="button" aria-label="Cerrar formulario">&times;</button>
+      </div>
+      <form id="formDueno" class="formulario">
+        <label class="campo">
+          Nombre de la flota o del dueño
+          <input id="duenoNombre" name="nombre" type="text" required autocomplete="organization" placeholder="Ej. Flota Panamá">
+        </label>
+        <label class="campo">
+          WhatsApp del dueño
+          <input id="duenoTelefono" name="telefono" type="tel" required autocomplete="tel" placeholder="Ej. 50760000000">
+        </label>
+        <p id="errorDueno" class="error-form" role="alert"></p>
+        <div class="modal-acciones">
+          <button id="btnCancelarDueno" class="btn-secundario" type="button">Cancelar</button>
+          <button id="btnGuardarDueno" class="btn-guardar" type="submit">Generar enlace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalInvitacion" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalInvitacion"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="invitacionTitulo">
+      <div class="modal-cabecera">
+        <h2 id="invitacionTitulo">Enlace de acceso</h2>
+        <button id="btnCerrarInvitacion" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <p id="invitacionMensaje" class="login-descripcion"></p>
+      <input id="invitacionEnlace" class="enlace-invitacion" type="text" readonly>
+      <div class="modal-acciones">
+        <button id="btnCopiarEnlace" class="btn-secundario" type="button">Copiar enlace</button>
+        <a id="btnWhatsAppInvitacion" class="boton-amarillo" href="#" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
     const contenedor = document.getElementById("lista");
+    const listaDuenos = document.getElementById("listaDuenos");
     const modal = document.getElementById("modal");
     const modalOverlay = document.getElementById("modal-overlay");
     const modalTitulo = document.getElementById("modal-titulo");
@@ -894,16 +1177,67 @@
     const loginError = document.getElementById("loginError");
     const btnLogin = document.getElementById("btnLogin");
     const botonAnadir = document.getElementById("btnAñadir");
+    const btnVolverFlotas = document.getElementById("btnVolverFlotas");
     const btnLogout = document.getElementById("btnLogout");
+    const btnSoporte = document.getElementById("btnSoporte");
     const mensajeRol = document.getElementById("mensajeRol");
+    const adminBarra = document.getElementById("adminBarra");
+    const btnNuevoDueno = document.getElementById("btnNuevoDueno");
+    const soporteTelefono = document.getElementById("soporteTelefono");
+    const btnGuardarSoporte = document.getElementById("btnGuardarSoporte");
+    const modalDueno = document.getElementById("modalDueno");
+    const formDueno = document.getElementById("formDueno");
+    const duenoNombre = document.getElementById("duenoNombre");
+    const duenoTelefono = document.getElementById("duenoTelefono");
+    const errorDueno = document.getElementById("errorDueno");
+    const btnGuardarDueno = document.getElementById("btnGuardarDueno");
+    const modalInvitacion = document.getElementById("modalInvitacion");
+    const invitacionTitulo = document.getElementById("invitacionTitulo");
+    const invitacionMensaje = document.getElementById("invitacionMensaje");
+    const invitacionEnlace = document.getElementById("invitacionEnlace");
+    const btnCopiarEnlace = document.getElementById("btnCopiarEnlace");
+    const btnWhatsAppInvitacion = document.getElementById("btnWhatsAppInvitacion");
+    const pantallaRegistro = document.getElementById("pantallaRegistro");
+    const formRegistro = document.getElementById("formRegistro");
+    const registroDescripcion = document.getElementById("registroDescripcion");
+    const registroCampoNombre = document.getElementById("registroCampoNombre");
+    const registroNombre = document.getElementById("registroNombre");
+    const registroUsuario = document.getElementById("registroUsuario");
+    const registroTelefono = document.getElementById("registroTelefono");
+    const registroContrasena = document.getElementById("registroContrasena");
+    const registroError = document.getElementById("registroError");
+    const btnRegistro = document.getElementById("btnRegistro");
+    const btnVolverLogin = document.getElementById("btnVolverLogin");
 
     const sesion = {
       rol: sessionStorage.getItem("rol") || "",
       duenoId: sessionStorage.getItem("dueno_id") || "",
-      usuarioId: sessionStorage.getItem("usuario_id") || ""
+      usuarioId: sessionStorage.getItem("usuario_id") || "",
+      token: sessionStorage.getItem("token") || ""
     };
 
     const CUOTA_DIARIA = 15.0;
+    const parametrosUrl = new URLSearchParams(window.location.search);
+    const tokenInvitacion = parametrosUrl.get("invitacion");
+    let invitacionActual = null;
+
+    function apiFetch(url, opciones = {}) {
+      const headers = new Headers(opciones.headers || {});
+      if (sesion.token) {
+        headers.set("Authorization", `Bearer ${sesion.token}`);
+      }
+      return fetch(url, { ...opciones, headers });
+    }
+
+    function esErrorDeSesion(respuesta) {
+      return respuesta.status === 401 || respuesta.status === 403;
+    }
+
+    function mostrarErrorSesion(resultado) {
+      limpiarSesion();
+      mostrarLogin();
+      loginError.textContent = resultado.error || "La sesión no es válida.";
+    }
 
     function fechaDeLaSemana(indiceDia) {
       const hoy = new Date();
@@ -1016,6 +1350,106 @@
       return fila;
     }
 
+    function crearTarjetaDueno(dueno) {
+      const totalTaxistas = Number(dueno.total_taxistas) || 0;
+      const deudaTotal = Number(dueno.deuda_total) || 0;
+      const estaActivo = dueno.activo !== false;
+
+      const contenedorDueno = document.createElement("article");
+      contenedorDueno.className = "dueno-item";
+
+      const tarjeta = document.createElement("button");
+      tarjeta.type = "button";
+      tarjeta.className = estaActivo ? "tarjeta-dueno" : "tarjeta-dueno dueno-bloqueado";
+
+      const nombre = document.createElement("span");
+      nombre.className = "dueno-nombre";
+      nombre.textContent = dueno.nombre || "Flota sin nombre";
+
+      const datos = document.createElement("div");
+      datos.className = "dueno-datos";
+
+      function crearDato(etiqueta, valor, claseValor = "") {
+        const dato = document.createElement("span");
+        dato.className = "dueno-dato";
+        const textoEtiqueta = document.createElement("span");
+        textoEtiqueta.textContent = etiqueta;
+        const textoValor = document.createElement("strong");
+        textoValor.className = claseValor;
+        textoValor.textContent = valor;
+        dato.appendChild(textoEtiqueta);
+        dato.appendChild(textoValor);
+        return dato;
+      }
+
+      datos.appendChild(crearDato("Taxistas activos", String(totalTaxistas)));
+      datos.appendChild(
+        crearDato("Deuda total", formatearDinero(deudaTotal), deudaTotal === 0 ? "cero" : "")
+      );
+      datos.appendChild(
+        crearDato("WhatsApp", dueno.telefono || "Sin registrar")
+      );
+      datos.appendChild(
+        crearDato("Usuario", dueno.usuario || "Pendiente de registro")
+      );
+
+      const accion = document.createElement("span");
+      accion.className = "dueno-accion";
+      accion.textContent = estaActivo ? "Ver flota" : "Flota bloqueada - Ver detalle";
+
+      tarjeta.appendChild(nombre);
+      if (!estaActivo) {
+        const estado = document.createElement("span");
+        estado.className = "dueno-estado";
+        estado.textContent = "Bloqueado";
+        tarjeta.appendChild(estado);
+      }
+      tarjeta.appendChild(datos);
+      tarjeta.appendChild(accion);
+      tarjeta.addEventListener("click", () => {
+        seleccionarDueno(dueno.id, dueno.nombre);
+      });
+
+      const acciones = document.createElement("div");
+      acciones.className = "dueno-acciones";
+
+      if (dueno.telefono) {
+        const whatsapp = document.createElement("a");
+        whatsapp.href = `https://wa.me/${String(dueno.telefono).replace(/\D/g, "")}`;
+        whatsapp.target = "_blank";
+        whatsapp.rel = "noopener noreferrer";
+        whatsapp.textContent = "WhatsApp";
+        acciones.appendChild(whatsapp);
+      }
+
+      if (!dueno.usuario) {
+        const invitar = document.createElement("button");
+        invitar.type = "button";
+        invitar.textContent = "Enviar link de registro";
+        invitar.addEventListener("click", () => generarInvitacionPendiente(dueno));
+        acciones.appendChild(invitar);
+      } else {
+        const recuperar = document.createElement("button");
+        recuperar.type = "button";
+        recuperar.textContent = "Recuperar acceso";
+        recuperar.addEventListener("click", () => generarRecuperacion(dueno));
+        acciones.appendChild(recuperar);
+      }
+
+      const bloquear = document.createElement("button");
+      bloquear.type = "button";
+      bloquear.textContent = estaActivo ? "Bloquear" : "Desbloquear";
+      if (estaActivo) {
+        bloquear.classList.add("peligro");
+      }
+      bloquear.addEventListener("click", () => cambiarEstadoDueno(dueno));
+      acciones.appendChild(bloquear);
+
+      contenedorDueno.appendChild(tarjeta);
+      contenedorDueno.appendChild(acciones);
+      return contenedorDueno;
+    }
+
     function mostrarMensaje(texto, esError = false) {
       contenedor.innerHTML = "";
       const mensaje = document.createElement("div");
@@ -1024,10 +1458,15 @@
       contenedor.appendChild(mensaje);
     }
 
+    function mostrarMensajeDuenos(texto, esError = false) {
+      listaDuenos.innerHTML = "";
+      const mensaje = document.createElement("div");
+      mensaje.className = esError ? "mensaje error" : "mensaje";
+      mensaje.textContent = texto;
+      listaDuenos.appendChild(mensaje);
+    }
+
     function duenoPanelActual() {
-      if (sesion.rol === "SUPER_ADMIN") {
-        return 1;
-      }
       return Number(sesion.duenoId) || 1;
     }
 
@@ -1036,7 +1475,7 @@
       const puedeConfigurar = rol === "SUPER_ADMIN" || rol === "DUENO";
 
       if (rol === "SUPER_ADMIN") {
-        mensajeRol.textContent = "Bienvenido, Super Administrador. Viendo flota del dueño 1.";
+        mensajeRol.textContent = "Bienvenido, Super Administrador.";
       } else if (rol === "DUENO") {
         mensajeRol.textContent = "Bienvenido, Dueño. Gestionando su flota.";
       } else if (rol === "COBRADOR") {
@@ -1051,16 +1490,33 @@
 
     function mostrarPanel() {
       pantallaLogin.classList.add("oculto");
+      pantallaRegistro.classList.add("oculto");
       panelApp.classList.remove("oculto");
       configurarRol();
+      cargarSoporte();
+
+      if (sesion.rol === "SUPER_ADMIN") {
+        cargarListaDuenos();
+        return;
+      }
+
+      adminBarra.classList.add("oculto");
+      listaDuenos.classList.add("oculto");
+      contenedor.classList.remove("oculto");
+      btnVolverFlotas.classList.add("oculto");
       cargarPanel(duenoPanelActual());
     }
 
     function mostrarLogin() {
       panelApp.classList.add("oculto");
+      pantallaRegistro.classList.add("oculto");
       pantallaLogin.classList.remove("oculto");
+      adminBarra.classList.add("oculto");
+      btnSoporte.classList.add("oculto");
       cerrarModal();
       cerrarModalPersonalizado();
+      cerrarModalDueno();
+      cerrarModalInvitacion();
       loginError.textContent = "";
       window.setTimeout(() => loginUsuario.focus(), 50);
     }
@@ -1069,9 +1525,11 @@
       sessionStorage.removeItem("rol");
       sessionStorage.removeItem("dueno_id");
       sessionStorage.removeItem("usuario_id");
+      sessionStorage.removeItem("token");
       sesion.rol = "";
       sesion.duenoId = "";
       sesion.usuarioId = "";
+      sesion.token = "";
       formLogin.reset();
       contenedor.innerHTML = '<div class="mensaje">Cargando datos de la flota...</div>';
     }
@@ -1079,13 +1537,18 @@
     async function cargarPanel(duenoId) {
       const parametro = duenoId ? `?dueno_id=${encodeURIComponent(duenoId)}` : "";
       try {
-        const respuesta = await fetch(`/api/panel${parametro}`);
+        const respuesta = await apiFetch(`/api/panel${parametro}`);
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(resultado);
+          return;
+        }
         if (!respuesta.ok) {
-          throw new Error(`Error del servidor: ${respuesta.status}`);
+          throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
         }
 
-        const taxistas = await respuesta.json();
-        if (!Array.isArray(taxistas) || taxistas.length === 0) {
+        const taxistas = Array.isArray(resultado) ? resultado : [];
+        if (taxistas.length === 0) {
           mostrarMensaje("No hay taxistas activos para mostrar.");
           return;
         }
@@ -1097,6 +1560,240 @@
       } catch (error) {
         mostrarMensaje(`No se pudo cargar el panel: ${error.message}`, true);
       }
+    }
+
+    async function cargarListaDuenos() {
+      listaDuenos.classList.remove("oculto");
+      adminBarra.classList.remove("oculto");
+      contenedor.classList.add("oculto");
+      btnVolverFlotas.classList.add("oculto");
+      botonAnadir.classList.add("oculto");
+      botonAnadir.disabled = true;
+      mensajeRol.textContent = "Bienvenido, Super Administrador. Seleccione una flota.";
+      mostrarMensajeDuenos("Cargando flotas...");
+      cargarSoporte();
+
+      try {
+        const respuesta = await apiFetch("/api/duenos");
+        const duenos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(duenos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(duenos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        if (!Array.isArray(duenos) || duenos.length === 0) {
+          mostrarMensajeDuenos("No hay flotas registradas. Cree la primera con el botón superior.");
+          return;
+        }
+
+        listaDuenos.innerHTML = "";
+        duenos.forEach((dueno) => {
+          listaDuenos.appendChild(crearTarjetaDueno(dueno));
+        });
+      } catch (error) {
+        mostrarMensajeDuenos(`No se pudieron cargar las flotas: ${error.message}`, true);
+      }
+    }
+
+    function seleccionarDueno(duenoId, nombreDueno) {
+      sesion.duenoId = String(duenoId);
+      sessionStorage.setItem("dueno_id", sesion.duenoId);
+
+      adminBarra.classList.add("oculto");
+      listaDuenos.classList.add("oculto");
+      contenedor.classList.remove("oculto");
+      btnVolverFlotas.classList.remove("oculto");
+      configurarRol();
+      mensajeRol.textContent = `Viendo flota: ${nombreDueno || "sin nombre"}.`;
+      mostrarMensaje("Cargando datos de la flota...");
+      cargarPanel(duenoId);
+    }
+
+    async function cargarSoporte() {
+      try {
+        const respuesta = await apiFetch("/api/configuracion");
+        if (!respuesta.ok) {
+          return;
+        }
+        const datos = await respuesta.json();
+        const telefono = String(datos.telefono_soporte || "").replace(/\D/g, "");
+        if (sesion.rol === "SUPER_ADMIN") {
+          soporteTelefono.value = datos.telefono_soporte || "";
+        }
+        if (telefono) {
+          const mensaje = encodeURIComponent(
+            "Hola, necesito soporte con mi cuenta de TaxiCuentas."
+          );
+          btnSoporte.href = `https://wa.me/${telefono}?text=${mensaje}`;
+          btnSoporte.classList.remove("oculto");
+        } else {
+          btnSoporte.classList.add("oculto");
+        }
+      } catch (error) {
+        btnSoporte.classList.add("oculto");
+      }
+    }
+
+    async function guardarSoporte() {
+      const telefono = soporteTelefono.value.trim();
+      if (!telefono) {
+        mostrarModal("WhatsApp de soporte", "Ingrese el número de soporte.", null);
+        return;
+      }
+
+      btnGuardarSoporte.disabled = true;
+      try {
+        const respuesta = await apiFetch("/api/configuracion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ telefono_soporte: telefono })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        soporteTelefono.value = datos.telefono_soporte || telefono;
+        await cargarSoporte();
+        mostrarModal("Soporte actualizado", "El WhatsApp de soporte quedó guardado.", null);
+      } catch (error) {
+        mostrarModal("Error", error.message, null);
+      } finally {
+        btnGuardarSoporte.disabled = false;
+      }
+    }
+
+    function abrirModalDueno() {
+      errorDueno.textContent = "";
+      formDueno.reset();
+      modalDueno.classList.add("abierto");
+      modalDueno.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => duenoNombre.focus(), 50);
+    }
+
+    function cerrarModalDueno() {
+      modalDueno.classList.remove("abierto");
+      modalDueno.setAttribute("aria-hidden", "true");
+      errorDueno.textContent = "";
+    }
+
+    function mostrarInvitacion(datos) {
+      invitacionActual = datos;
+      const enlace = `${window.location.origin}${window.location.pathname}?invitacion=${encodeURIComponent(datos.token)}`;
+      const esRecuperacion = datos.tipo === "RECUPERACION";
+      invitacionTitulo.textContent = esRecuperacion
+        ? "Enlace de recuperación"
+        : "Enlace de registro";
+      invitacionMensaje.textContent = esRecuperacion
+        ? `Comparta este enlace con ${datos.nombre || "el dueño"} por WhatsApp para que defina una nueva contraseña o actualice su teléfono.`
+        : `Comparta este enlace con ${datos.nombre || "el dueño"} por WhatsApp para que cree su usuario y contraseña.`;
+      invitacionEnlace.value = enlace;
+
+      const telefono = String(datos.telefono || "").replace(/\D/g, "");
+      if (telefono) {
+        const texto = esRecuperacion
+          ? `Hola ${datos.nombre || ""}, para recuperar su acceso a TaxiCuentas abra este enlace y defina una nueva contraseña: ${enlace}`
+          : `Hola ${datos.nombre || ""}, para activar su cuenta de TaxiCuentas abra este enlace y complete su registro: ${enlace}`;
+        btnWhatsAppInvitacion.href = `https://wa.me/${telefono}?text=${encodeURIComponent(texto)}`;
+        btnWhatsAppInvitacion.classList.remove("oculto");
+      } else {
+        btnWhatsAppInvitacion.href = "#";
+        btnWhatsAppInvitacion.classList.add("oculto");
+      }
+
+      modalInvitacion.classList.add("abierto");
+      modalInvitacion.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => invitacionEnlace.select(), 50);
+    }
+
+    function cerrarModalInvitacion() {
+      modalInvitacion.classList.remove("abierto");
+      modalInvitacion.setAttribute("aria-hidden", "true");
+      invitacionActual = null;
+    }
+
+    async function generarInvitacionPendiente(dueno) {
+      try {
+        const respuesta = await apiFetch("/api/duenos/invitacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dueno_id: dueno.id,
+            nombre: dueno.nombre,
+            telefono: dueno.telefono
+          })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        mostrarInvitacion(datos);
+      } catch (error) {
+        mostrarModal("Error", error.message, null);
+      }
+    }
+
+    async function generarRecuperacion(dueno) {
+      try {
+        const respuesta = await apiFetch("/api/duenos/recuperacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dueno_id: dueno.id })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        mostrarInvitacion(datos);
+      } catch (error) {
+        mostrarModal("Error", error.message, null);
+      }
+    }
+
+    function cambiarEstadoDueno(dueno) {
+      const estaActivo = dueno.activo !== false;
+      const accion = estaActivo ? "bloquear" : "desbloquear";
+      mostrarModal(
+        estaActivo ? "Bloquear dueño" : "Desbloquear dueño",
+        `¿Desea ${accion} el acceso de ${dueno.nombre || "esta flota"}?`,
+        async function () {
+          try {
+            const respuesta = await apiFetch("/api/duenos/estado", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                dueno_id: dueno.id,
+                activo: !estaActivo
+              })
+            });
+            const datos = await respuesta.json().catch(() => ({}));
+            if (esErrorDeSesion(respuesta)) {
+              mostrarErrorSesion(datos);
+              return;
+            }
+            if (!respuesta.ok) {
+              throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+            }
+            mostrarModal("Estado actualizado", datos.mensaje || "Acceso actualizado.", null);
+            await cargarListaDuenos();
+          } catch (error) {
+            mostrarModal("Error", error.message, null);
+          }
+        }
+      );
     }
 
     function cerrarModalPersonalizado() {
@@ -1131,7 +1828,7 @@
         `¿Registrar el pago de ${montoTexto} para el día ${fechaCuota}?`,
         async function () {
           try {
-            const respuesta = await fetch("/api/pagos", {
+            const respuesta = await apiFetch("/api/pagos", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json"
@@ -1144,6 +1841,10 @@
             });
 
             const resultado = await respuesta.json().catch(() => ({}));
+            if (esErrorDeSesion(respuesta)) {
+              mostrarErrorSesion(resultado);
+              return;
+            }
             if (!respuesta.ok) {
               throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
             }
@@ -1186,7 +1887,81 @@
       }
     });
 
-    btnLogout.addEventListener("click", () => {
+    btnNuevoDueno.addEventListener("click", abrirModalDueno);
+    document.getElementById("btnCerrarDueno").addEventListener("click", cerrarModalDueno);
+    document.getElementById("btnCancelarDueno").addEventListener("click", cerrarModalDueno);
+    document.querySelector("[data-cerrar='modalDueno']").addEventListener("click", cerrarModalDueno);
+    document.getElementById("btnCerrarInvitacion").addEventListener("click", cerrarModalInvitacion);
+    document.querySelector("[data-cerrar='modalInvitacion']").addEventListener("click", cerrarModalInvitacion);
+    btnGuardarSoporte.addEventListener("click", guardarSoporte);
+
+    btnCopiarEnlace.addEventListener("click", async () => {
+      if (!invitacionEnlace.value) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(invitacionEnlace.value);
+        btnCopiarEnlace.textContent = "Copiado";
+      } catch (error) {
+        invitacionEnlace.select();
+        document.execCommand("copy");
+        btnCopiarEnlace.textContent = "Copiado";
+      }
+      window.setTimeout(() => {
+        btnCopiarEnlace.textContent = "Copiar enlace";
+      }, 1600);
+    });
+
+    formDueno.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      errorDueno.textContent = "";
+      const nombre = duenoNombre.value.trim();
+      const telefono = duenoTelefono.value.trim();
+      if (!nombre || !telefono) {
+        errorDueno.textContent = "El nombre y el WhatsApp son obligatorios.";
+        return;
+      }
+
+      btnGuardarDueno.disabled = true;
+      btnGuardarDueno.textContent = "Generando...";
+      try {
+        const respuesta = await apiFetch("/api/duenos/invitacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre, telefono })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        formDueno.reset();
+        cerrarModalDueno();
+        await cargarListaDuenos();
+        mostrarInvitacion(datos);
+      } catch (error) {
+        errorDueno.textContent = error.message;
+      } finally {
+        btnGuardarDueno.disabled = false;
+        btnGuardarDueno.textContent = "Generar enlace";
+      }
+    });
+
+    btnVolverFlotas.addEventListener("click", () => {
+      if (sesion.rol === "SUPER_ADMIN") {
+        cargarListaDuenos();
+      }
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/logout", { method: "POST" });
+      } catch (error) {
+        // La sesión local se limpia aunque el servidor no esté disponible.
+      }
       limpiarSesion();
       mostrarLogin();
     });
@@ -1226,10 +2001,12 @@
         sesion.rol = datos.rol || "";
         sesion.duenoId = datos.dueno_id != null ? String(datos.dueno_id) : "";
         sesion.usuarioId = datos.id != null ? String(datos.id) : "";
+        sesion.token = datos.token || "";
 
         sessionStorage.setItem("rol", sesion.rol);
         sessionStorage.setItem("dueno_id", sesion.duenoId);
         sessionStorage.setItem("usuario_id", sesion.usuarioId);
+        sessionStorage.setItem("token", sesion.token);
 
         formLogin.reset();
         mostrarPanel();
@@ -1251,6 +2028,10 @@
       }
       if (!modalOverlay.classList.contains("modal-oculto")) {
         cerrarModalPersonalizado();
+      } else if (modalInvitacion.classList.contains("abierto")) {
+        cerrarModalInvitacion();
+      } else if (modalDueno.classList.contains("abierto")) {
+        cerrarModalDueno();
       } else if (modal.classList.contains("abierto")) {
         cerrarModal();
       }
@@ -1263,7 +2044,8 @@
       const datos = {
         nombre: formulario.elements.nombre.value.trim(),
         placa: formulario.elements.placa.value.trim(),
-        telefono_whatsapp: formulario.elements.telefono_whatsapp.value.trim()
+        telefono_whatsapp: formulario.elements.telefono_whatsapp.value.trim(),
+        dueno_id: sesion.rol === "SUPER_ADMIN" ? Number(sesion.duenoId) : undefined
       };
 
       if (!datos.nombre || !datos.placa) {
@@ -1275,7 +2057,7 @@
       btnGuardar.textContent = "Guardando...";
 
       try {
-        const respuesta = await fetch("/api/taxistas", {
+        const respuesta = await apiFetch("/api/taxistas", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
@@ -1284,6 +2066,10 @@
         });
 
         const resultado = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          mostrarErrorSesion(resultado);
+          return;
+        }
         if (!respuesta.ok) {
           throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
         }
@@ -1299,11 +2085,141 @@
       }
     });
 
-    if (sesion.rol) {
-      mostrarPanel();
-    } else {
-      mostrarLogin();
+    async function cargarInvitacion(token) {
+      try {
+        const respuesta = await fetch(
+          `/api/invitacion?token=${encodeURIComponent(token)}`
+        );
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          history.replaceState({}, "", window.location.pathname);
+          mostrarLogin();
+          loginError.textContent = datos.error || "El enlace no es válido.";
+          return;
+        }
+
+        invitacionActual = { ...datos, token };
+        const esRecuperacion = datos.tipo === "RECUPERACION";
+        pantallaLogin.classList.add("oculto");
+        panelApp.classList.add("oculto");
+        pantallaRegistro.classList.remove("oculto");
+
+        registroNombre.value = datos.nombre || "";
+        registroTelefono.value = datos.telefono || "";
+        registroUsuario.value = esRecuperacion ? datos.usuario || "" : "";
+        registroUsuario.readOnly = esRecuperacion;
+        registroContrasena.value = "";
+        registroError.textContent = "";
+        btnRegistro.textContent = esRecuperacion
+          ? "Guardar nueva contraseña"
+          : "Crear cuenta";
+        registroDescripcion.textContent = esRecuperacion
+          ? `Recuperación de acceso para ${datos.nombre || "su flota"}. Defina una nueva contraseña y confirme su WhatsApp.`
+          : `Complete el registro de ${datos.nombre || "su flota"}. El WhatsApp es obligatorio para el soporte.`;
+        window.setTimeout(() => {
+          (esRecuperacion ? registroContrasena : registroUsuario).focus();
+        }, 50);
+      } catch (error) {
+        history.replaceState({}, "", window.location.pathname);
+        mostrarLogin();
+        loginError.textContent = "No se pudo validar el enlace de registro.";
+      }
     }
+
+    formRegistro.addEventListener("submit", async (evento) => {
+      evento.preventDefault();
+      registroError.textContent = "";
+      if (!invitacionActual) {
+        registroError.textContent = "El enlace de registro no es válido.";
+        return;
+      }
+
+      const nombreUsuario = registroUsuario.value.trim();
+      const telefono = registroTelefono.value.trim();
+      const contrasena = registroContrasena.value;
+      if (!nombreUsuario || !telefono || !contrasena) {
+        registroError.textContent = "Usuario, WhatsApp y contraseña son obligatorios.";
+        return;
+      }
+
+      btnRegistro.disabled = true;
+      btnRegistro.textContent = "Guardando...";
+      try {
+        const respuesta = await fetch("/api/registro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: invitacionActual.token,
+            nombre_usuario: nombreUsuario,
+            telefono,
+            contrasena
+          })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        const usuarioCreado = datos.nombre_usuario || nombreUsuario;
+        history.replaceState({}, "", window.location.pathname);
+        mostrarLogin();
+        loginUsuario.value = usuarioCreado;
+        loginContrasena.value = "";
+        mostrarModal(
+          "Cuenta lista",
+          "La cuenta quedó registrada. Ya puede iniciar sesión con su usuario y contraseña.",
+          null
+        );
+      } catch (error) {
+        registroError.textContent = error.message;
+      } finally {
+        btnRegistro.disabled = false;
+        btnRegistro.textContent =
+          invitacionActual && invitacionActual.tipo === "RECUPERACION"
+            ? "Guardar nueva contraseña"
+            : "Crear cuenta";
+      }
+    });
+
+    btnVolverLogin.addEventListener("click", () => {
+      history.replaceState({}, "", window.location.pathname);
+      mostrarLogin();
+    });
+
+    async function iniciarApp() {
+      if (tokenInvitacion) {
+        await cargarInvitacion(tokenInvitacion);
+        return;
+      }
+      if (!sesion.token) {
+        mostrarLogin();
+        return;
+      }
+
+      try {
+        const respuesta = await apiFetch("/api/sesion");
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) {
+          limpiarSesion();
+          mostrarLogin();
+          loginError.textContent = datos.error || "La sesión expiró.";
+          return;
+        }
+
+        sesion.rol = datos.rol || "";
+        sesion.duenoId = datos.dueno_id != null ? String(datos.dueno_id) : "";
+        sesion.usuarioId = datos.id != null ? String(datos.id) : "";
+        sessionStorage.setItem("rol", sesion.rol);
+        sessionStorage.setItem("dueno_id", sesion.duenoId);
+        sessionStorage.setItem("usuario_id", sesion.usuarioId);
+        mostrarPanel();
+      } catch (error) {
+        limpiarSesion();
+        mostrarLogin();
+      }
+    }
+
+    iniciarApp();
   </script>
 </body>
 </html>

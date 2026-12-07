@@ -1,6 +1,7 @@
+import os
 import sqlite3
 
-DB_PATH = "taxicuentas.db"
+DB_PATH = os.environ.get("TAXICUENTAS_DB", "taxicuentas.db")
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS Duenos (
@@ -76,6 +77,33 @@ CREATE TABLE IF NOT EXISTS HistorialCuotas (
     FOREIGN KEY (dueno_id) REFERENCES Duenos(id),
     FOREIGN KEY (modificado_por) REFERENCES Usuarios(id)
 );
+
+CREATE TABLE IF NOT EXISTS Sesiones (
+    token_hash TEXT PRIMARY KEY,
+    usuario_id INTEGER NOT NULL,
+    fecha_creacion TEXT NOT NULL DEFAULT (datetime('now')),
+    fecha_expiracion TEXT NOT NULL,
+    FOREIGN KEY (usuario_id) REFERENCES Usuarios(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS Invitaciones (
+    token_hash TEXT PRIMARY KEY,
+    dueno_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL DEFAULT 'REGISTRO'
+        CHECK (tipo IN ('REGISTRO', 'RECUPERACION')),
+    usado INTEGER NOT NULL DEFAULT 0 CHECK (usado IN (0, 1)),
+    fecha_creacion TEXT NOT NULL DEFAULT (datetime('now')),
+    fecha_expiracion TEXT NOT NULL,
+    FOREIGN KEY (dueno_id) REFERENCES Duenos(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ConfiguracionGlobal (
+    clave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_unico_superadmin
+ON Usuarios(rol) WHERE rol = 'SUPER_ADMIN';
 """
 
 
