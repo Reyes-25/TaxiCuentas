@@ -507,6 +507,8 @@
 
     .fila-acciones {
       display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
       justify-content: flex-end;
       min-width: 170px;
     }
@@ -1108,6 +1110,7 @@
       <h3 id="modal-titulo"></h3>
       <p id="modal-mensaje"></p>
       <div class="modal-botones">
+        <a id="modal-whatsapp" class="recordatorio oculto" href="#" target="_blank" rel="noopener noreferrer">Notificar por WhatsApp</a>
         <button id="modal-cancelar" class="boton-gris" type="button">Cancelar</button>
         <button id="modal-confirmar" class="boton-amarillo" type="button">Confirmar</button>
       </div>
@@ -1165,6 +1168,7 @@
     const modalMensaje = document.getElementById("modal-mensaje");
     const modalConfirmar = document.getElementById("modal-confirmar");
     const modalCancelar = document.getElementById("modal-cancelar");
+    const modalWhatsApp = document.getElementById("modal-whatsapp");
     const formulario = document.getElementById("formTaxista");
     const errorForm = document.getElementById("errorForm");
     const campoNombre = document.getElementById("campoNombre");
@@ -1342,6 +1346,16 @@
         enlace.rel = "noopener noreferrer";
         enlace.textContent = "Recordar por WhatsApp";
         acciones.appendChild(enlace);
+      }
+
+      if (sesion.rol === "DUENO") {
+        const eliminar = document.createElement("button");
+        eliminar.className = "boton-gris";
+        eliminar.type = "button";
+        eliminar.textContent = "Eliminar";
+        eliminar.setAttribute("aria-label", `Eliminar a ${taxista.nombre || "este taxista"}`);
+        eliminar.addEventListener("click", () => desactivarTaxista(taxista, fila));
+        acciones.appendChild(eliminar);
       }
 
       fila.appendChild(identidad);
@@ -1805,6 +1819,8 @@
     function mostrarModal(titulo, mensaje, callbackConfirmar) {
       modalTitulo.textContent = titulo || "";
       modalMensaje.textContent = mensaje || "";
+      modalWhatsApp.classList.add("oculto");
+      modalWhatsApp.removeAttribute("href");
 
       const esConfirmacion = typeof callbackConfirmar === "function";
       modalCancelar.classList.toggle("oculto", !esConfirmacion);
@@ -1819,6 +1835,48 @@
       modalOverlay.classList.remove("modal-oculto");
       modalOverlay.setAttribute("aria-hidden", "false");
       window.setTimeout(() => modalConfirmar.focus(), 50);
+    }
+
+    function desactivarTaxista(taxista, fila) {
+      mostrarModal(
+        "Eliminar taxista",
+        `¿Desea desactivar a ${taxista.nombre || "este taxista"} de su flota?`,
+        async function () {
+          try {
+            const taxistaId = taxista.taxista_id || taxista.id;
+            const respuesta = await apiFetch(`/api/taxistas/${encodeURIComponent(taxistaId)}`, {
+              method: "DELETE"
+            });
+            const resultado = await respuesta.json().catch(() => ({}));
+            if (esErrorDeSesion(respuesta)) {
+              mostrarErrorSesion(resultado);
+              return;
+            }
+            if (!respuesta.ok) {
+              throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
+            }
+
+            fila.remove();
+            const telefono = String(taxista.telefono_whatsapp || "").replace(/\D/g, "");
+            const tieneTelefono = telefono.length >= 8 && telefono.length <= 15;
+            mostrarModal(
+              "Taxista desactivado",
+              tieneTelefono
+                ? "El taxista fue desactivado. Puede notificarle por WhatsApp."
+                : "El taxista fue desactivado. No tiene un número de WhatsApp válido para notificarle.",
+              null
+            );
+            if (tieneTelefono) {
+              const mensaje = `Hola ${taxista.nombre || ""}, le informamos que ha sido desactivado de la flota.`;
+              modalWhatsApp.href = `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
+              modalWhatsApp.classList.remove("oculto");
+            }
+            await cargarPanel(duenoPanelActual());
+          } catch (error) {
+            mostrarModal("Error", `No se pudo desactivar el taxista: ${error.message}`, null);
+          }
+        }
+      );
     }
 
     function registrarPago(taxistaId, fechaCuota, monto) {
