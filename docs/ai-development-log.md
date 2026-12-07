@@ -89,3 +89,9 @@
     *   **Tarea:** Implementación de la lectura y uso de `telefono_whatsapp` en el backend y frontend, a partir de un Issue creado en GitHub.
     *   **Evidencia:** Issue #1 creado y asignado. Pull Request generado automáticamente, revisado por el Director (Humano) y fusionado (Merged) en la rama `main`. Pasaron las 10 pruebas unitarias y el análisis CodeQL.
     *   **Commit:** Generado automáticamente por GitHub (`Merge pull request #2 from...`)
+
+    ### Fase 10: Documentación Final de la API
+*   **Agente:** Humano (Director)
+    *   **Tarea:** Creación del documento `docs/specs/api.md` para definir el contrato del endpoint `/api/panel`, especificando los parámetros de entrada y la estructura de la respuesta JSON (incluyendo el nuevo campo `telefono_whatsapp`).
+    *   **Evidencia:** Archivo `docs/specs/api.md` guardado en el repositorio.
+    *   **Commit:** `[HUMANO] Creación de la Especificación de API para el endpoint del panel`
