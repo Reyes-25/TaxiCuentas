@@ -9,6 +9,8 @@ from socketserver import ThreadingTCPServer
 from db import get_connection
 from flota import (
     cambiar_estado_dueno,
+    cambiar_hora_tope,
+    cambiar_tarifa,
     crear_invitacion_registro,
     generar_invitacion_recuperacion,
     guardar_telefono_soporte,
@@ -102,6 +104,10 @@ class Manejador(BaseHTTPRequestHandler):
             self._cambiar_estado_dueno()
         elif ruta.path == "/api/configuracion":
             self._guardar_configuracion()
+        elif ruta.path == "/api/configuracion/tarifa":
+            self._cambiar_tarifa()
+        elif ruta.path == "/api/configuracion/hora-tope":
+            self._cambiar_hora_tope()
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -291,13 +297,29 @@ class Manejador(BaseHTTPRequestHandler):
             return
         conn = get_connection()
         try:
-            self._enviar_json(
-                200,
-                {
-                    "ok": True,
-                    "telefono_soporte": obtener_telefono_soporte(conn),
-                },
-            )
+            datos = {
+                "ok": True,
+                "telefono_soporte": obtener_telefono_soporte(conn),
+            }
+            if usuario["rol"] == "DUENO" and usuario["dueno_id"] is not None:
+                tarifa = conn.execute(
+                    """
+                    SELECT monto FROM HistorialCuotas
+                    WHERE dueno_id = ?
+                    ORDER BY vigente_desde DESC, id DESC
+                    LIMIT 1
+                    """,
+                    (usuario["dueno_id"],),
+                ).fetchone()
+                configuracion = conn.execute(
+                    "SELECT hora_tope FROM Configuracion WHERE dueno_id = ?",
+                    (usuario["dueno_id"],),
+                ).fetchone()
+                datos["tarifa"] = tarifa["monto"] if tarifa else None
+                datos["hora_tope"] = (
+                    configuracion["hora_tope"] if configuracion else "18:00"
+                )
+            self._enviar_json(200, datos)
         except Exception as exc:
             self._enviar_json(500, {"ok": False, "error": str(exc)})
         finally:
@@ -604,6 +626,68 @@ class Manejador(BaseHTTPRequestHandler):
                     "ok": True,
                     "telefono_soporte": telefono,
                     "mensaje": "WhatsApp de soporte actualizado.",
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _cambiar_tarifa(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            nueva_tarifa = datos.get(
+                "nueva_tarifa", datos.get("tarifa", datos.get("monto"))
+            )
+            resultado = cambiar_tarifa(
+                conn, usuario["dueno_id"], nueva_tarifa
+            )
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "mensaje": "Tarifa diaria actualizada.",
+                    **resultado,
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _cambiar_hora_tope(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            nueva_hora = datos.get("nueva_hora", datos.get("hora_tope"))
+            resultado = cambiar_hora_tope(
+                conn, usuario["dueno_id"], nueva_hora
+            )
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "mensaje": "Hora tope actualizada.",
+                    **resultado,
                 },
             )
         except (TypeError, ValueError) as exc:
