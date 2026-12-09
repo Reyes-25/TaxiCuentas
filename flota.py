@@ -53,8 +53,17 @@ def _cuota_vigente(cuotas, dia):
     return monto
 
 
-def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
-    """Registra un pago de cuota, validando permiso y evitando duplicados."""
+def registrar_pago(
+    conn, usuario_id, taxista_id, fecha_cuota, monto,
+    saldar_deuda=False, exigir_cuota_completa=False,
+):
+    """Registra un pago de cuota, validando permiso y evitando duplicados.
+
+    Con `saldar_deuda=True`, si la cuota de `fecha_cuota` ya está pagada el pago
+    se aplica desde la cuota pendiente más antigua en lugar de fallar.
+    Con `exigir_cuota_completa=True` se rechazan los pagos parciales: deben
+    pedirse como abono para que el dueño los apruebe.
+    """
     try:
         monto = float(monto)
     except (TypeError, ValueError):
@@ -113,7 +122,13 @@ def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
     cuota_click = _cuota_vigente(cuotas, fecha)
     pagado_click = pagos_por_dia.get(fecha_texto, 0.0)
     if cuota_click > 0 and pagado_click >= cuota_click - EPSILON:
-        raise ValueError("El taxista ya pago la cuota de esa fecha.")
+        if not saldar_deuda:
+            raise ValueError("El taxista ya pago la cuota de esa fecha.")
+        fecha_pendiente = _primera_fecha_pendiente(conn, taxista_id, fin)
+        if fecha_pendiente is None:
+            raise ValueError("El taxista no tiene cuotas pendientes.")
+        fecha = _parse_fecha(fecha_pendiente)
+        fecha_texto = fecha_pendiente
 
     pendientes = {}
     dia = inicio
@@ -128,6 +143,13 @@ def registrar_pago(conn, usuario_id, taxista_id, fecha_cuota, monto):
 
     if not pendientes:
         raise ValueError("El taxista no tiene cuotas pendientes.")
+
+    if exigir_cuota_completa:
+        objetivo = fecha if pendientes.get(fecha, 0.0) > EPSILON else min(pendientes)
+        if monto < pendientes[objetivo] - EPSILON:
+            raise ValueError(
+                "Un pago parcial debe solicitarse como abono para que el dueño lo apruebe."
+            )
 
     restante = monto
     asignaciones = []
@@ -902,6 +924,31 @@ def _obtener_abono_pendiente(conn, dueno_id, solicitud_id):
     ):
         raise ValueError("Permiso denegado: la solicitud no pertenece a su flota.")
     return solicitud
+
+
+def obtener_abonos_pendientes(conn, dueno_id):
+    """Lista las solicitudes de abono PENDIENTES de la flota del usuario dueño."""
+    dueno = conn.execute(
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ? AND activo = 1",
+        (dueno_id,),
+    ).fetchone()
+    if dueno is None or dueno["rol"] != "DUENO" or dueno["dueno_id"] is None:
+        raise ValueError("Permiso denegado: se requiere un usuario dueño activo.")
+
+    filas = conn.execute(
+        """
+        SELECT s.id, s.taxista_id, s.monto, s.fecha_solicitud,
+               t.nombre AS taxista_nombre, t.placa AS taxista_placa,
+               u.nombre_usuario AS cobrador_nombre
+        FROM SolicitudesAbono s
+        JOIN Taxistas t ON t.id = s.taxista_id
+        JOIN Usuarios u ON u.id = s.cobrador_id
+        WHERE s.estado = 'PENDIENTE' AND t.dueno_id = ?
+        ORDER BY s.id
+        """,
+        (dueno["dueno_id"],),
+    ).fetchall()
+    return [dict(fila) for fila in filas]
 
 
 def aprobar_abono(conn, dueno_id, solicitud_id):

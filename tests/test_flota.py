@@ -1,3 +1,4 @@
+import datetime
 import os
 import sys
 import unittest
@@ -122,6 +123,36 @@ class TestFlota(unittest.TestCase):
 
         self.assertIn("ya pago", str(ctx.exception))
         self.assertEqual(self._contar_pagos(), 1)
+
+    def test_pago_parcial_de_cobrador_debe_pedirse_como_abono(self):
+        with self.assertRaises(ValueError) as ctx:
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, LUNES, 15.0,
+                exigir_cuota_completa=True,
+            )
+
+        self.assertIn("abono", str(ctx.exception))
+        self.assertEqual(self._contar_pagos(), 0)
+
+        # El pago completo de la cuota sí se acepta
+        self.assertTrue(
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, LUNES, CUOTA,
+                exigir_cuota_completa=True,
+            )
+        )
+
+    def test_saldar_deuda_con_fecha_ya_pagada_usa_primera_pendiente(self):
+        hoy = datetime.date.today().isoformat()
+        self._pagar(LUNES)
+        deuda = flota.calcular_deuda(self.conn, self.taxista_id, hoy)
+
+        resultado = flota.registrar_pago(
+            self.conn, self.cobrador_id, self.taxista_id, LUNES, deuda, saldar_deuda=True
+        )
+
+        self.assertTrue(resultado)
+        self.assertEqual(flota.calcular_deuda(self.conn, self.taxista_id, hoy), 0.0)
 
     def test_registrar_pago_con_deuda_total_cubre_dias_atrasados(self):
         deuda = flota.calcular_deuda(self.conn, self.taxista_id, MARTES)
