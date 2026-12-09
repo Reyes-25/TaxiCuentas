@@ -158,3 +158,9 @@
     *   **Tarea:** Implementación del frontend y backend para el flujo de abonos. El Cobrador solicita abonos (que requieren aprobación del dueño) y el Dueño puede aprobar o rechazar. Se creó el endpoint `GET /api/abonos/pendientes`, botones de "Abonar a cuenta" y "Cobrar Deuda Total", y se ajustó la lógica para evitar pagos parciales no autorizados.
     *   **Evidencia:** 25 pruebas unitarias pasando en verde. Flujo de cobros validado con roles.
     *   **Commit:** `[COPILOT] Implementación completa de Abonos y Corrección de Reglas de Cobro`
+
+    ### Fase 21: Registro Robusto y Perfil del Taxista
+*   **Agente:** GitHub Copilot (VS Code)
+    *   **Tarea:** Implementación de validaciones de la normativa ATTT (cédula panameña, formato de placa T-XXXX, cupo 8T-XXXX, año y tipo de licencia). Creación del modal de "Perfil del Taxista" para consultar datos legales, mejora del formulario con UX de teléfono (+507) y actualización del endpoint del panel para incluir todos los campos.
+    *   **Evidencia:** 25 pruebas unitarias pasando en verde. Dos flotas pobladas (Panamá y Colón) con 20 taxistas. Formulario funcional con validaciones en tiempo real.
+    *   **Commit:** `[COPILOT] Fase 4: Registro robusto de taxistas (ATTT), Perfil Legal y UX de Teléfono`
