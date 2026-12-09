@@ -10,6 +10,16 @@ import db
 import flota
 from seguridad import hashear_contrasena, verificar_contrasena
 
+DATOS_TAXISTA = {
+    "cedula": "8-123-456",
+    "numero_licencia": "LIC-123456",
+    "tipo_licencia": "C, E1",
+    "vencimiento_licencia": "2030-12-31",
+    "marca_modelo": "Toyota",
+    "anio": 2020,
+    "cupo": "8T-12345",
+}
+
 
 class TestAdministracion(unittest.TestCase):
     def setUp(self):
@@ -156,6 +166,7 @@ class TestAdministracion(unittest.TestCase):
             "ABC-123",
             "50761234567",
             resultado["dueno_id"],
+            **DATOS_TAXISTA,
         )
 
         taxista = self.conn.execute(
@@ -173,6 +184,7 @@ class TestAdministracion(unittest.TestCase):
             "ABC-123",
             None,
             resultado["dueno_id"],
+            **DATOS_TAXISTA,
         )
         taxista_id = self.conn.execute("SELECT id FROM Taxistas").fetchone()["id"]
         fecha = datetime.now().date().isoformat()

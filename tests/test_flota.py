@@ -1,3 +1,4 @@
+import datetime
 import os
 import sys
 import unittest
@@ -37,8 +38,13 @@ class TestFlota(unittest.TestCase):
             (self.dueno_id, "dueno1", "hash"),
         )
         self.taxista_id = self._insertar(
-            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso) VALUES (?, ?, ?, ?)",
-            (self.dueno_id, "Juan Perez", "AAA-111", LUNES),
+            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso, cedula, "
+            "numero_licencia, tipo_licencia, vencimiento_licencia, marca_modelo, anio, cupo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                self.dueno_id, "Juan Perez", "AAA-111", LUNES, "8-123-456",
+                "LIC-100001", "C", "2030-12-31", "Toyota Corolla", 2020, "CUPO-001",
+            ),
         )
         self._insertar(
             "INSERT INTO HistorialCuotas (dueno_id, monto, vigente_desde, modificado_por) "
@@ -51,8 +57,13 @@ class TestFlota(unittest.TestCase):
             "INSERT INTO Duenos (nombre, telefono) VALUES (?, ?)", ("Flota Dos", "555-0002")
         )
         self.otro_taxista_id = self._insertar(
-            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso) VALUES (?, ?, ?, ?)",
-            (self.otro_dueno_id, "Pedro Gomez", "BBB-222", LUNES),
+            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso, cedula, "
+            "numero_licencia, tipo_licencia, vencimiento_licencia, marca_modelo, anio, cupo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                self.otro_dueno_id, "Pedro Gomez", "BBB-222", LUNES, "4-789-012",
+                "LIC-200002", "C", "2031-06-30", "Hyundai Accent", 2019, "CUPO-002",
+            ),
         )
 
     def tearDown(self):
@@ -122,6 +133,36 @@ class TestFlota(unittest.TestCase):
 
         self.assertIn("ya pago", str(ctx.exception))
         self.assertEqual(self._contar_pagos(), 1)
+
+    def test_pago_parcial_de_cobrador_debe_pedirse_como_abono(self):
+        with self.assertRaises(ValueError) as ctx:
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, LUNES, 15.0,
+                exigir_cuota_completa=True,
+            )
+
+        self.assertIn("abono", str(ctx.exception))
+        self.assertEqual(self._contar_pagos(), 0)
+
+        # El pago completo de la cuota sí se acepta
+        self.assertTrue(
+            flota.registrar_pago(
+                self.conn, self.cobrador_id, self.taxista_id, LUNES, CUOTA,
+                exigir_cuota_completa=True,
+            )
+        )
+
+    def test_saldar_deuda_con_fecha_ya_pagada_usa_primera_pendiente(self):
+        hoy = datetime.date.today().isoformat()
+        self._pagar(LUNES)
+        deuda = flota.calcular_deuda(self.conn, self.taxista_id, hoy)
+
+        resultado = flota.registrar_pago(
+            self.conn, self.cobrador_id, self.taxista_id, LUNES, deuda, saldar_deuda=True
+        )
+
+        self.assertTrue(resultado)
+        self.assertEqual(flota.calcular_deuda(self.conn, self.taxista_id, hoy), 0.0)
 
     def test_registrar_pago_con_deuda_total_cubre_dias_atrasados(self):
         deuda = flota.calcular_deuda(self.conn, self.taxista_id, MARTES)
@@ -221,6 +262,66 @@ class TestFlota(unittest.TestCase):
         self.assertEqual(panel[0]["telefono_whatsapp"], "50761234567")
         self.assertEqual(len(panel[0]["dias"]), 7)
         self.assertIsNone(otro_panel[0]["telefono_whatsapp"])
+
+    def _fila_abono(self, solicitud_id):
+        return self.conn.execute(
+            "SELECT * FROM SolicitudesAbono WHERE id = ?", (solicitud_id,)
+        ).fetchone()
+
+    def test_ac21_solicitar_abono_exitoso(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["taxista_id"], self.taxista_id)
+        self.assertEqual(fila["cobrador_id"], self.cobrador_id)
+        self.assertEqual(fila["monto"], 5.0)
+        self.assertEqual(fila["estado"], "PENDIENTE")
+        self.assertIsNone(fila["aprobado_por"])
+        # Solicitar no registra ningún pago todavía
+        self.assertEqual(self._contar_pagos(), 0)
+
+    def test_ac22_aprobar_abono_exitoso(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+        deuda_antes = flota.calcular_deuda(self.conn, self.taxista_id, JUEVES)
+
+        resultado = flota.aprobar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertTrue(resultado)
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["estado"], "APROBADA")
+        self.assertEqual(fila["aprobado_por"], self.usuario_dueno_id)
+        self.assertIsNotNone(fila["fecha_aprobacion"])
+
+        pagos = self.conn.execute("SELECT * FROM Pagos").fetchall()
+        self.assertEqual(len(pagos), 1)
+        self.assertEqual(pagos[0]["registrado_por"], self.cobrador_id)
+        self.assertEqual(pagos[0]["fecha_cuota"], LUNES)
+        self.assertEqual(pagos[0]["monto"], 5.0)
+        self.assertEqual(
+            flota.calcular_deuda(self.conn, self.taxista_id, JUEVES), deuda_antes - 5.0
+        )
+
+        # Una solicitud ya resuelta no se puede aprobar de nuevo
+        with self.assertRaises(ValueError):
+            flota.aprobar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+        self.assertEqual(self._contar_pagos(), 1)
+
+    def test_ac23_rechazar_abono(self):
+        solicitud_id = flota.solicitar_abono(
+            self.conn, self.cobrador_id, self.taxista_id, 5.0
+        )
+
+        resultado = flota.rechazar_abono(self.conn, self.usuario_dueno_id, solicitud_id)
+
+        self.assertTrue(resultado)
+        fila = self._fila_abono(solicitud_id)
+        self.assertEqual(fila["estado"], "RECHAZADA")
+        self.assertEqual(fila["aprobado_por"], self.usuario_dueno_id)
+        self.assertEqual(self._contar_pagos(), 0)
 
 
 if __name__ == "__main__":

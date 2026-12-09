@@ -2,12 +2,14 @@ import datetime
 import json
 import math
 import os
+import re
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
 
 from db import get_connection
 from flota import (
+    aprobar_abono,
     cambiar_estado_dueno,
     cambiar_hora_tope,
     cambiar_tarifa,
@@ -16,11 +18,14 @@ from flota import (
     guardar_telefono_soporte,
     obtener_invitacion,
     obtener_lista_duenos,
+    obtener_abonos_pendientes,
     obtener_panel_calendario,
     obtener_telefono_soporte,
     registrar_desde_invitacion,
     registrar_pago,
     registrar_taxista,
+    rechazar_abono,
+    solicitar_abono,
 )
 from seguridad import (
     generar_token,
@@ -32,6 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "static", "index.html")
 DURACION_SESION_HORAS = 12
 PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
+RUTA_RESOLVER_ABONO = re.compile(r"^/api/abonos/(\d+)/(aprobar|rechazar)$")
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -79,6 +85,8 @@ class Manejador(BaseHTTPRequestHandler):
             self._servir_invitacion(ruta.query)
         elif ruta.path == "/api/configuracion":
             self._servir_configuracion()
+        elif ruta.path == "/api/abonos/pendientes":
+            self._servir_abonos_pendientes()
         elif ruta.path == "/api/sesion":
             self._servir_sesion()
         else:
@@ -108,6 +116,11 @@ class Manejador(BaseHTTPRequestHandler):
             self._cambiar_tarifa()
         elif ruta.path == "/api/configuracion/hora-tope":
             self._cambiar_hora_tope()
+        elif ruta.path == "/api/abonos":
+            self._solicitar_abono()
+        elif RUTA_RESOLVER_ABONO.match(ruta.path):
+            solicitud_id, accion = RUTA_RESOLVER_ABONO.match(ruta.path).groups()
+            self._resolver_abono(int(solicitud_id), accion)
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -301,7 +314,7 @@ class Manejador(BaseHTTPRequestHandler):
                 "ok": True,
                 "telefono_soporte": obtener_telefono_soporte(conn),
             }
-            if usuario["rol"] == "DUENO" and usuario["dueno_id"] is not None:
+            if usuario["rol"] in ("DUENO", "COBRADOR") and usuario["dueno_id"] is not None:
                 tarifa = conn.execute(
                     """
                     SELECT monto FROM HistorialCuotas
@@ -343,9 +356,99 @@ class Manejador(BaseHTTPRequestHandler):
                 datos.get("placa"),
                 datos.get("telefono_whatsapp"),
                 datos.get("dueno_id"),
+                cedula=datos.get("cedula"),
+                numero_licencia=datos.get("numero_licencia"),
+                tipo_licencia=datos.get("tipo_licencia"),
+                vencimiento_licencia=datos.get("vencimiento_licencia"),
+                marca_modelo=datos.get("marca_modelo"),
+                anio=datos.get("anio"),
+                cupo=datos.get("cupo"),
+                direccion=datos.get("direccion"),
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _servir_abonos_pendientes(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            abonos = obtener_abonos_pendientes(conn, usuario["id"])
+            self._enviar_json(200, {"ok": True, "abonos": abonos})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _solicitar_abono(self):
+        usuario = self._requerir_sesion(("COBRADOR",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        try:
+            taxista_id = int(datos["taxista_id"])
+            monto = float(datos["monto"])
+            if not math.isfinite(monto):
+                raise ValueError
+        except (KeyError, TypeError, ValueError):
+            self._enviar_json(
+                400,
+                {
+                    "ok": False,
+                    "error": "Datos invalidos. Se requiere taxista_id y monto numerico.",
+                },
+            )
+            return
+
+        conn = get_connection()
+        try:
+            solicitud_id = solicitar_abono(conn, usuario["id"], taxista_id, monto)
+            self._enviar_json(
+                201,
+                {
+                    "ok": True,
+                    "id": solicitud_id,
+                    "mensaje": "Solicitud de abono enviada al dueño.",
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _resolver_abono(self, solicitud_id, accion):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            if accion == "aprobar":
+                aprobar_abono(conn, usuario["id"], solicitud_id)
+                estado, mensaje = "APROBADA", "Abono aprobado y registrado como pago."
+            else:
+                rechazar_abono(conn, usuario["id"], solicitud_id)
+                estado, mensaje = "RECHAZADA", "Abono rechazado."
+            self._enviar_json(
+                200,
+                {"ok": True, "id": solicitud_id, "estado": estado, "mensaje": mensaje},
             )
         except (TypeError, ValueError) as exc:
             self._enviar_json(400, {"ok": False, "error": str(exc)})
@@ -365,32 +468,46 @@ class Manejador(BaseHTTPRequestHandler):
 
         try:
             taxista_id = int(datos["taxista_id"])
-            fecha_cuota = datos["fecha_cuota"]
+        except (KeyError, TypeError, ValueError):
+            self._enviar_json(
+                400, {"ok": False, "error": "Se requiere un taxista_id numerico."}
+            )
+            return
+
+        fecha_cuota = datos.get("fecha_cuota")
+        try:
             if not isinstance(fecha_cuota, str):
                 raise ValueError
             fecha_cuota = datetime.datetime.strptime(
                 fecha_cuota, "%Y-%m-%d"
             ).date().isoformat()
+        except ValueError:
+            self._enviar_json(
+                400,
+                {"ok": False, "error": "La fecha_cuota debe tener formato AAAA-MM-DD."},
+            )
+            return
+
+        try:
             monto = float(datos["monto"])
             if not math.isfinite(monto):
                 raise ValueError
         except (KeyError, TypeError, ValueError):
             self._enviar_json(
-                400,
-                {
-                    "ok": False,
-                    "error": (
-                        "Datos invalidos. Se requiere taxista_id, "
-                        "fecha_cuota (AAAA-MM-DD) y monto numerico."
-                    ),
-                },
+                400, {"ok": False, "error": "El monto debe ser un numero valido."}
             )
             return
 
         conn = get_connection()
         try:
             registrar_pago(
-                conn, usuario["id"], taxista_id, fecha_cuota, monto
+                conn,
+                usuario["id"],
+                taxista_id,
+                fecha_cuota,
+                monto,
+                saldar_deuda=datos.get("saldar_deuda") is True,
+                exigir_cuota_completa=usuario["rol"] == "COBRADOR",
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Pago registrado correctamente."}

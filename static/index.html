@@ -676,6 +676,8 @@
       border-top: 3px solid var(--amarillo);
       border-radius: 14px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     .modal-cabecera {
@@ -726,7 +728,8 @@
       text-transform: uppercase;
     }
 
-    .campo input {
+    .campo input,
+    .campo select {
       width: 100%;
       padding: 11px 12px;
       color: var(--texto);
@@ -741,9 +744,42 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .campo input:focus {
+    .campo input[readonly] {
+      color: var(--texto-suave);
+      cursor: not-allowed;
+    }
+
+    .campo input:focus,
+    .campo select:focus {
       border-color: var(--amarillo);
       box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.14);
+    }
+
+    .telefono-grupo {
+      display: flex;
+      align-items: stretch;
+    }
+
+    .telefono-prefijo {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      color: var(--amarillo);
+      background: #151515;
+      border: 1px solid var(--borde);
+      border-right: 0;
+      border-radius: 8px 0 0 8px;
+      font-size: 0.95rem;
+      letter-spacing: 0;
+      user-select: none;
+    }
+
+    .telefono-grupo input {
+      border-radius: 0 8px 8px 0;
+    }
+
+    .telefono-grupo:focus-within .telefono-prefijo {
+      border-color: var(--amarillo);
     }
 
     .error-form {
@@ -921,6 +957,143 @@
       border-color: var(--amarillo);
     }
 
+    .fila-nombre {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-abonar {
+      padding: 4px 10px;
+      color: var(--amarillo);
+      background: transparent;
+      border: 1px solid rgba(255, 204, 0, 0.45);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-abonar:hover {
+      color: var(--amarillo-claro);
+      border-color: var(--amarillo);
+    }
+
+    .btn-cobrar-total {
+      padding: 4px 10px;
+      color: var(--verde);
+      background: transparent;
+      border: 1px solid rgba(57, 255, 136, 0.45);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-cobrar-total:hover {
+      border-color: var(--verde);
+      background: rgba(57, 255, 136, 0.08);
+    }
+
+    .badge {
+      display: inline-block;
+      min-width: 18px;
+      margin-left: 6px;
+      padding: 1px 6px;
+      color: #111111;
+      background: var(--amarillo);
+      border-radius: 999px;
+      font-size: 0.68rem;
+      text-align: center;
+    }
+
+    .aprobaciones-lista {
+      display: grid;
+      gap: 10px;
+      max-height: 50vh;
+      margin-bottom: 12px;
+      overflow-y: auto;
+    }
+
+    .abono-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+    }
+
+    .abono-info {
+      display: grid;
+      gap: 2px;
+      font-size: 0.8rem;
+      color: var(--texto-suave);
+    }
+
+    .perfil-lista {
+      display: grid;
+      gap: 0;
+      margin-bottom: 14px;
+    }
+
+    .perfil-fila {
+      display: grid;
+      grid-template-columns: 40% 1fr;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--borde);
+      font-size: 0.88rem;
+    }
+
+    .perfil-fila dt {
+      color: var(--texto-suave);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .perfil-fila dd {
+      margin: 0;
+      color: var(--texto);
+      overflow-wrap: anywhere;
+    }
+
+    .btn-perfil {
+      padding: 4px 8px;
+      color: var(--texto-suave);
+      background: transparent;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-perfil:hover {
+      color: var(--texto);
+      border-color: #666666;
+    }
+
+    .abono-info strong {
+      color: var(--texto);
+    }
+
+    .abono-botones {
+      display: flex;
+      gap: 8px;
+    }
+
     @media (max-width: 980px) {
       .fila {
         grid-template-columns: 1fr;
@@ -1052,6 +1225,7 @@
         <button id="btnVolverFlotas" class="btn-sesion btn-volver oculto" type="button">Volver a Flotas</button>
         <a id="btnSoporte" class="btn-sesion oculto" href="#" target="_blank" rel="noopener noreferrer">Soporte WhatsApp</a>
         <button id="btnConfiguracion" class="btn-sesion oculto" type="button">⚙️ Configuración</button>
+        <button id="btnAprobaciones" class="btn-sesion oculto" type="button">Aprobaciones Pendientes<span id="badgeAprobaciones" class="badge oculto">0</span></button>
         <button id="btnAñadir" class="btn-primario" type="button">Añadir Taxista</button>
         <button id="btnLogout" class="btn-sesion" type="button">Cerrar sesión</button>
       </div>
@@ -1085,15 +1259,57 @@
       <form id="formTaxista" class="formulario">
         <label class="campo">
           Nombre
-          <input id="campoNombre" name="nombre" type="text" required autocomplete="name" placeholder="Ej. Juan Pérez">
+          <input id="campoNombre" name="nombre" type="text" required maxlength="80" autocomplete="name" placeholder="Ej. Juan Pérez">
+        </label>
+        <label class="campo">
+          Cédula
+          <input id="campoCedula" name="cedula" type="text" required maxlength="20" autocomplete="off" placeholder="8-123-456">
+        </label>
+        <label class="campo">
+          Licencia
+          <input id="campoLicencia" name="numero_licencia" type="text" readonly required maxlength="20" placeholder="Se completa con la cédula">
+        </label>
+        <label class="campo">
+          Tipo de licencia
+          <select id="campoTipoLicencia" name="tipo_licencia" required>
+            <option value="" selected disabled>Seleccione el tipo</option>
+            <option value="C, E1">C, E1</option>
+            <option value="C, D, E1">C, D, E1</option>
+            <option value="C, D, E1, E2">C, D, E1, E2</option>
+            <option value="C, D, E1, E2, E3">C, D, E1, E2, E3</option>
+            <option value="C, D, E1, F">C, D, E1, F</option>
+          </select>
+        </label>
+        <label class="campo">
+          Vencimiento de licencia
+          <input id="campoVencimiento" name="vencimiento_licencia" type="date" required>
+        </label>
+        <label class="campo">
+          Marca / Modelo
+          <input id="campoMarcaModelo" name="marca_modelo" type="text" required maxlength="60" autocomplete="off" placeholder="Ej. Toyota Corolla">
+        </label>
+        <label class="campo">
+          Año
+          <input id="campoAnio" name="anio" type="number" required min="1980" step="1" inputmode="numeric" placeholder="Ej. 2020">
+        </label>
+        <label class="campo">
+          Cupo
+          <input id="campoCupo" name="cupo" type="text" required maxlength="20" autocomplete="off" placeholder="8T-14205">
         </label>
         <label class="campo">
           Placa
-          <input id="campoPlaca" name="placa" type="text" required autocomplete="off" placeholder="Ej. AAA-123">
+          <input id="campoPlaca" name="placa" type="text" required maxlength="15" autocomplete="off" placeholder="Ej. AAA-123">
         </label>
         <label class="campo">
           Teléfono
-          <input id="campoTelefono" name="telefono_whatsapp" type="tel" autocomplete="tel" placeholder="Ej. 50760000000">
+          <div class="telefono-grupo">
+            <span class="telefono-prefijo" aria-hidden="true">+507</span>
+            <input id="campoTelefono" name="telefono_whatsapp" type="tel" maxlength="14" inputmode="tel" autocomplete="tel-national" placeholder="6123-4567" aria-label="Teléfono (8 dígitos, sin +507)">
+          </div>
+        </label>
+        <label class="campo">
+          Dirección (opcional)
+          <input id="campoDireccion" name="direccion" type="text" maxlength="150" autocomplete="street-address" placeholder="Ej. Calle 50, Ciudad de Panamá">
         </label>
         <p id="errorForm" class="error-form" role="alert"></p>
         <div class="modal-acciones">
@@ -1185,6 +1401,54 @@
     </div>
   </div>
 
+  <div id="modalPerfil" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalPerfil"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="perfilTitulo">
+      <div class="modal-cabecera">
+        <h2 id="perfilTitulo">Perfil del Taxista</h2>
+        <button id="btnCerrarPerfil" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <dl id="perfilLista" class="perfil-lista"></dl>
+      <div class="modal-acciones">
+        <button id="btnCerrarPerfilAbajo" class="btn-secundario" type="button">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalAbono" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalAbono"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="abonoTitulo">
+      <div class="modal-cabecera">
+        <h2 id="abonoTitulo">Solicitar abono</h2>
+        <button id="btnCerrarAbono" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="formAbono" class="formulario">
+        <p id="abonoTaxista" class="login-descripcion"></p>
+        <label class="campo">
+          Monto del abono (USD)
+          <input id="abonoMonto" name="monto" type="number" min="0.01" step="0.01" required placeholder="Ej. 5.00">
+        </label>
+        <p id="errorAbono" class="error-form" role="alert"></p>
+        <div class="modal-acciones">
+          <button id="btnCancelarAbono" class="btn-secundario" type="button">Cancelar</button>
+          <button id="btnEnviarAbono" class="btn-guardar" type="submit">Enviar solicitud</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalAprobaciones" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalAprobaciones"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="aprobacionesTitulo">
+      <div class="modal-cabecera">
+        <h2 id="aprobacionesTitulo">Aprobaciones pendientes</h2>
+        <button id="btnCerrarAprobaciones" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="listaAprobaciones" class="aprobaciones-lista" aria-live="polite"></div>
+      <p id="errorAprobaciones" class="error-form" role="alert"></p>
+    </div>
+  </div>
+
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
     const contenedor = document.getElementById("lista");
@@ -1219,6 +1483,21 @@
     const btnGuardarTarifa = document.getElementById("btnGuardarTarifa");
     const btnGuardarHoraTope = document.getElementById("btnGuardarHoraTope");
     const errorConfiguracion = document.getElementById("errorConfiguracion");
+    const modalPerfil = document.getElementById("modalPerfil");
+    const perfilLista = document.getElementById("perfilLista");
+    const btnAprobaciones = document.getElementById("btnAprobaciones");
+    const badgeAprobaciones = document.getElementById("badgeAprobaciones");
+    const modalAbono = document.getElementById("modalAbono");
+    const formAbono = document.getElementById("formAbono");
+    const abonoTaxista = document.getElementById("abonoTaxista");
+    const abonoMonto = document.getElementById("abonoMonto");
+    const errorAbono = document.getElementById("errorAbono");
+    const btnEnviarAbono = document.getElementById("btnEnviarAbono");
+    const modalAprobaciones = document.getElementById("modalAprobaciones");
+    const listaAprobaciones = document.getElementById("listaAprobaciones");
+    const errorAprobaciones = document.getElementById("errorAprobaciones");
+    let abonoTaxistaId = null;
+    let abonoFechaCuota = null;
     const mensajeRol = document.getElementById("mensajeRol");
     const adminBarra = document.getElementById("adminBarra");
     const btnNuevoDueno = document.getElementById("btnNuevoDueno");
@@ -1277,6 +1556,13 @@
       limpiarSesion();
       mostrarLogin();
       loginError.textContent = resultado.error || "La sesión no es válida.";
+    }
+
+    function fechaHoy() {
+      const hoy = new Date();
+      const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+      const dia = String(hoy.getDate()).padStart(2, "0");
+      return `${hoy.getFullYear()}-${mes}-${dia}`;
     }
 
     function fechaDeLaSemana(indiceDia) {
@@ -1358,7 +1644,49 @@
       monto.textContent = formatearDinero(deuda);
 
       textoDeuda.appendChild(monto);
-      identidad.appendChild(nombre);
+
+      const filaNombre = document.createElement("div");
+      filaNombre.className = "fila-nombre";
+      filaNombre.appendChild(nombre);
+      const botonPerfil = document.createElement("button");
+      botonPerfil.type = "button";
+      botonPerfil.className = "btn-perfil";
+      botonPerfil.textContent = "ℹ️";
+      botonPerfil.title = "Ver Perfil";
+      botonPerfil.setAttribute("aria-label", `Ver perfil de ${taxista.nombre || "taxista"}`);
+      botonPerfil.addEventListener("click", () => abrirModalPerfil(taxista));
+      filaNombre.appendChild(botonPerfil);
+      if ((sesion.rol === "COBRADOR" || sesion.rol === "DUENO") && tieneDeuda && taxistaId) {
+        // El dueño registra el pago directo: usa el primer LED pendiente de la semana.
+        const indicePendiente = DIAS.findIndex(
+          (dia) => dias[dia] === "rojo" || dias[dia] === "amarillo"
+        );
+        const indiceRojo = DIAS.findIndex((dia) => dias[dia] === "rojo");
+        const fechaAbono =
+          indicePendiente >= 0 ? fechaDeLaSemana(indicePendiente) : fechaHoy();
+        const fechaTotal = indiceRojo >= 0 ? fechaDeLaSemana(indiceRojo) : fechaAbono;
+
+        const botonAbonar = document.createElement("button");
+        botonAbonar.type = "button";
+        botonAbonar.className = "btn-abonar";
+        botonAbonar.textContent = "Abonar a cuenta";
+        botonAbonar.addEventListener("click", () =>
+          abrirModalAbono(taxistaId, taxista.nombre, fechaAbono)
+        );
+        filaNombre.appendChild(botonAbonar);
+
+        if (deuda > 0) {
+          const botonTotal = document.createElement("button");
+          botonTotal.type = "button";
+          botonTotal.className = "btn-cobrar-total";
+          botonTotal.textContent = "Cobrar Deuda Total";
+          botonTotal.addEventListener("click", () =>
+            cobrarDeudaTotal(taxistaId, taxista.nombre, deuda, fechaTotal)
+          );
+          filaNombre.appendChild(botonTotal);
+        }
+      }
+      identidad.appendChild(filaNombre);
       identidad.appendChild(textoDeuda);
 
       const leds = document.createElement("div");
@@ -1527,6 +1855,10 @@
       botonAnadir.classList.toggle("oculto", !puedeConfigurar);
       botonAnadir.disabled = !puedeConfigurar;
       btnConfiguracion.classList.toggle("oculto", rol !== "DUENO");
+      btnAprobaciones.classList.toggle("oculto", rol !== "DUENO");
+      if (rol !== "DUENO") {
+        badgeAprobaciones.classList.add("oculto");
+      }
     }
 
     function mostrarPanel() {
@@ -1546,6 +1878,9 @@
       contenedor.classList.remove("oculto");
       btnVolverFlotas.classList.add("oculto");
       cargarPanel(duenoPanelActual());
+      if (sesion.rol === "DUENO") {
+        cargarAbonosPendientes();
+      }
     }
 
     function mostrarLogin() {
@@ -1559,6 +1894,9 @@
       cerrarModalDueno();
       cerrarModalInvitacion();
       cerrarModalConfiguracion();
+      cerrarModalPerfil();
+      cerrarModalAbono();
+      cerrarModalAprobaciones();
       loginError.textContent = "";
       window.setTimeout(() => loginUsuario.focus(), 50);
     }
@@ -1666,7 +2004,7 @@
         if (sesion.rol === "SUPER_ADMIN") {
           soporteTelefono.value = datos.telefono_soporte || "";
         }
-        if (sesion.rol === "DUENO") {
+        if (sesion.rol === "DUENO" || sesion.rol === "COBRADOR") {
           if (datos.tarifa) {
             CUOTA_DIARIA = Number(datos.tarifa);
           }
@@ -1735,6 +2073,42 @@
       errorConfiguracion.textContent = "";
     }
 
+    function abrirModalPerfil(taxista) {
+      const campos = [
+        ["Nombre", taxista.nombre],
+        ["Cédula", taxista.cedula],
+        ["Licencia", taxista.numero_licencia],
+        ["Tipo de licencia", taxista.tipo_licencia],
+        ["Vencimiento de licencia", taxista.vencimiento_licencia],
+        ["Placa", taxista.placa],
+        ["Cupo", taxista.cupo],
+        ["Marca / Modelo", taxista.marca_modelo],
+        ["Año", taxista.anio],
+        ["Teléfono", taxista.telefono_whatsapp],
+        ["Dirección", taxista.direccion],
+        ["Fecha de ingreso", taxista.fecha_ingreso]
+      ];
+      perfilLista.innerHTML = "";
+      campos.forEach(([etiqueta, valor]) => {
+        const fila = document.createElement("div");
+        fila.className = "perfil-fila";
+        const dt = document.createElement("dt");
+        dt.textContent = etiqueta;
+        const dd = document.createElement("dd");
+        dd.textContent = valor === null || valor === undefined || valor === "" ? "—" : String(valor);
+        fila.appendChild(dt);
+        fila.appendChild(dd);
+        perfilLista.appendChild(fila);
+      });
+      modalPerfil.classList.add("abierto");
+      modalPerfil.setAttribute("aria-hidden", "false");
+    }
+
+    function cerrarModalPerfil() {
+      modalPerfil.classList.remove("abierto");
+      modalPerfil.setAttribute("aria-hidden", "true");
+    }
+
     async function guardarConfiguracionDueno(url, cuerpo, boton, mensajeExito) {
       errorConfiguracion.textContent = "";
       boton.disabled = true;
@@ -1761,6 +2135,220 @@
         errorConfiguracion.textContent = error.message;
       } finally {
         boton.disabled = false;
+      }
+    }
+
+    function abrirModalAbono(taxistaId, nombreTaxista, fechaCuota) {
+      const esDueno = sesion.rol === "DUENO";
+      abonoTaxistaId = taxistaId;
+      abonoFechaCuota = fechaCuota || fechaHoy();
+      document.getElementById("abonoTitulo").textContent = esDueno
+        ? "Registrar abono"
+        : "Solicitar abono";
+      btnEnviarAbono.textContent = esDueno ? "Registrar abono" : "Enviar solicitud";
+      abonoTaxista.textContent = `Taxista: ${nombreTaxista || "sin nombre"}`;
+      formAbono.reset();
+      errorAbono.textContent = "";
+      modalAbono.classList.add("abierto");
+      modalAbono.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => abonoMonto.focus(), 50);
+    }
+
+    function cerrarModalAbono() {
+      modalAbono.classList.remove("abierto");
+      modalAbono.setAttribute("aria-hidden", "true");
+      errorAbono.textContent = "";
+      abonoTaxistaId = null;
+      abonoFechaCuota = null;
+    }
+
+    // Dueño: pago directo. Cobrador: solicitud de abono para aprobación del dueño.
+    // Devuelve false si la sesión expiró; lanza Error si el servidor rechaza la operación.
+    async function enviarCobroSegunRol(taxistaId, fechaCuota, monto, saldarDeuda = false) {
+      const esDueno = sesion.rol === "DUENO";
+      const respuesta = await apiFetch(esDueno ? "/api/pagos" : "/api/abonos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          esDueno
+            ? { taxista_id: taxistaId, fecha_cuota: fechaCuota, monto, saldar_deuda: saldarDeuda }
+            : { taxista_id: taxistaId, monto }
+        )
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (esErrorDeSesion(respuesta)) {
+        mostrarErrorSesion(datos);
+        return false;
+      }
+      if (!respuesta.ok) {
+        throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+      }
+      return true;
+    }
+
+    async function enviarAbono(evento) {
+      evento.preventDefault();
+      errorAbono.textContent = "";
+      const monto = Number(abonoMonto.value);
+      if (!Number.isFinite(monto) || monto <= 0) {
+        errorAbono.textContent = "El monto debe ser mayor a cero.";
+        return;
+      }
+
+      btnEnviarAbono.disabled = true;
+      try {
+        const continuar = await enviarCobroSegunRol(
+          abonoTaxistaId, abonoFechaCuota, monto
+        );
+        if (!continuar) {
+          return;
+        }
+        cerrarModalAbono();
+        if (sesion.rol === "DUENO") {
+          mostrarModal("Abono registrado", "El abono se registró como pago.", null);
+          await cargarPanel(duenoPanelActual());
+        } else {
+          mostrarModal("Abono solicitado", "Solicitud enviada al dueño para aprobación.", null);
+        }
+      } catch (error) {
+        errorAbono.textContent = error.message;
+      } finally {
+        btnEnviarAbono.disabled = false;
+      }
+    }
+
+    function cobrarDeudaTotal(taxistaId, nombreTaxista, deuda, fechaCuota) {
+      const monto = Number(deuda.toFixed(2));
+      mostrarModal(
+        "Cobrar deuda total",
+        `¿Cobrar la deuda total de ${nombreTaxista || "el taxista"} por un monto de ${formatearDinero(monto)}?`,
+        async function () {
+          try {
+            const continuar = await enviarCobroSegunRol(taxistaId, fechaCuota, monto, true);
+            if (!continuar) {
+              return;
+            }
+            if (sesion.rol === "DUENO") {
+              mostrarModal("Deuda cobrada", "La deuda total se registró como pago.", null);
+              await cargarPanel(duenoPanelActual());
+            } else {
+              mostrarModal("Cobro solicitado", "Solicitud enviada al dueño para aprobación.", null);
+            }
+          } catch (error) {
+            mostrarModal("Error", `No se pudo cobrar la deuda: ${error.message}`, null);
+          }
+        }
+      );
+    }
+
+    function actualizarBadgeAprobaciones(total) {
+      badgeAprobaciones.textContent = String(total);
+      badgeAprobaciones.classList.toggle("oculto", total <= 0);
+    }
+
+    function crearItemAbono(abono) {
+      const item = document.createElement("div");
+      item.className = "abono-item";
+
+      const info = document.createElement("div");
+      info.className = "abono-info";
+      const titulo = document.createElement("strong");
+      titulo.textContent = `${abono.taxista_nombre} (${abono.taxista_placa})`;
+      const detalle = document.createElement("span");
+      detalle.textContent = `${formatearDinero(abono.monto)} · pedido por ${abono.cobrador_nombre} · ${abono.fecha_solicitud}`;
+      info.appendChild(titulo);
+      info.appendChild(detalle);
+
+      const botones = document.createElement("div");
+      botones.className = "abono-botones";
+      const aprobar = document.createElement("button");
+      aprobar.type = "button";
+      aprobar.className = "btn-guardar";
+      aprobar.textContent = "Aprobar";
+      const rechazar = document.createElement("button");
+      rechazar.type = "button";
+      rechazar.className = "btn-secundario";
+      rechazar.textContent = "Rechazar";
+      aprobar.addEventListener("click", () =>
+        resolverAbono(abono.id, "aprobar", [aprobar, rechazar])
+      );
+      rechazar.addEventListener("click", () =>
+        resolverAbono(abono.id, "rechazar", [aprobar, rechazar])
+      );
+      botones.appendChild(aprobar);
+      botones.appendChild(rechazar);
+
+      item.appendChild(info);
+      item.appendChild(botones);
+      return item;
+    }
+
+    async function cargarAbonosPendientes() {
+      try {
+        const respuesta = await apiFetch("/api/abonos/pendientes");
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalAprobaciones();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        const abonos = Array.isArray(datos.abonos) ? datos.abonos : [];
+        actualizarBadgeAprobaciones(abonos.length);
+        listaAprobaciones.innerHTML = "";
+        if (abonos.length === 0) {
+          const vacio = document.createElement("div");
+          vacio.className = "mensaje";
+          vacio.textContent = "No hay solicitudes de abono pendientes.";
+          listaAprobaciones.appendChild(vacio);
+          return;
+        }
+        abonos.forEach((abono) => listaAprobaciones.appendChild(crearItemAbono(abono)));
+      } catch (error) {
+        errorAprobaciones.textContent = `No se pudieron cargar las solicitudes: ${error.message}`;
+      }
+    }
+
+    function abrirModalAprobaciones() {
+      errorAprobaciones.textContent = "";
+      listaAprobaciones.innerHTML = '<div class="mensaje">Cargando solicitudes...</div>';
+      modalAprobaciones.classList.add("abierto");
+      modalAprobaciones.setAttribute("aria-hidden", "false");
+      cargarAbonosPendientes();
+    }
+
+    function cerrarModalAprobaciones() {
+      modalAprobaciones.classList.remove("abierto");
+      modalAprobaciones.setAttribute("aria-hidden", "true");
+      errorAprobaciones.textContent = "";
+    }
+
+    async function resolverAbono(solicitudId, accion, botones) {
+      errorAprobaciones.textContent = "";
+      botones.forEach((boton) => { boton.disabled = true; });
+      try {
+        const respuesta = await apiFetch(`/api/abonos/${solicitudId}/${accion}`, {
+          method: "POST"
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalAprobaciones();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        await cargarAbonosPendientes();
+        if (accion === "aprobar") {
+          cargarPanel(duenoPanelActual());
+        }
+      } catch (error) {
+        errorAprobaciones.textContent = error.message;
+        botones.forEach((boton) => { boton.disabled = false; });
       }
     }
 
@@ -1992,6 +2580,16 @@
     btnGuardarSoporte.addEventListener("click", guardarSoporte);
 
     btnConfiguracion.addEventListener("click", abrirModalConfiguracion);
+    btnAprobaciones.addEventListener("click", abrirModalAprobaciones);
+    formAbono.addEventListener("submit", enviarAbono);
+    document.getElementById("btnCerrarAbono").addEventListener("click", cerrarModalAbono);
+    document.getElementById("btnCancelarAbono").addEventListener("click", cerrarModalAbono);
+    document.querySelector("[data-cerrar='modalAbono']").addEventListener("click", cerrarModalAbono);
+    document.getElementById("btnCerrarAprobaciones").addEventListener("click", cerrarModalAprobaciones);
+    document.getElementById("btnCerrarPerfil").addEventListener("click", cerrarModalPerfil);
+    document.getElementById("btnCerrarPerfilAbajo").addEventListener("click", cerrarModalPerfil);
+    document.querySelector("[data-cerrar='modalPerfil']").addEventListener("click", cerrarModalPerfil);
+    document.querySelector("[data-cerrar='modalAprobaciones']").addEventListener("click", cerrarModalAprobaciones);
     document.getElementById("btnCerrarConfiguracion").addEventListener("click", cerrarModalConfiguracion);
     document.querySelector("[data-cerrar='modalConfiguracion']").addEventListener("click", cerrarModalConfiguracion);
 
@@ -2157,8 +2755,14 @@
       }
       if (!modalOverlay.classList.contains("modal-oculto")) {
         cerrarModalPersonalizado();
+      } else if (modalPerfil.classList.contains("abierto")) {
+        cerrarModalPerfil();
       } else if (modalConfiguracion.classList.contains("abierto")) {
         cerrarModalConfiguracion();
+      } else if (modalAbono.classList.contains("abierto")) {
+        cerrarModalAbono();
+      } else if (modalAprobaciones.classList.contains("abierto")) {
+        cerrarModalAprobaciones();
       } else if (modalInvitacion.classList.contains("abierto")) {
         cerrarModalInvitacion();
       } else if (modalDueno.classList.contains("abierto")) {
@@ -2168,19 +2772,59 @@
       }
     });
 
+    formulario.elements.anio.max = new Date().getFullYear() + 1;
+    formulario.elements.cedula.addEventListener("input", (evento) => {
+      formulario.elements.numero_licencia.value = evento.target.value.trim();
+    });
+
+    // Devuelve "+507 NNNN-NNNN", "" si está vacío, o null si no son 8 dígitos.
+    function normalizarTelefonoPanama(valor) {
+      let digitos = String(valor || "").replace(/\s+/g, "").replace(/\D/g, "");
+      if (digitos.length === 11 && digitos.startsWith("507")) {
+        digitos = digitos.slice(3);
+      }
+      if (!digitos) {
+        return "";
+      }
+      if (!/^\d{8}$/.test(digitos)) {
+        return null;
+      }
+      return `+507 ${digitos.slice(0, 4)}-${digitos.slice(4)}`;
+    }
+
     formulario.addEventListener("submit", async (evento) => {
       evento.preventDefault();
       errorForm.textContent = "";
 
+      const telefonoCompleto = normalizarTelefonoPanama(
+        formulario.elements.telefono_whatsapp.value
+      );
+      if (telefonoCompleto === null) {
+        errorForm.textContent = "El teléfono debe tener 8 dígitos (ej. 6123-4567).";
+        return;
+      }
+
       const datos = {
         nombre: formulario.elements.nombre.value.trim(),
+        cedula: formulario.elements.cedula.value.trim(),
+        numero_licencia: formulario.elements.numero_licencia.value.trim(),
+        tipo_licencia: formulario.elements.tipo_licencia.value,
+        vencimiento_licencia: formulario.elements.vencimiento_licencia.value,
+        marca_modelo: formulario.elements.marca_modelo.value.trim(),
+        anio: Number(formulario.elements.anio.value),
+        cupo: formulario.elements.cupo.value.trim(),
         placa: formulario.elements.placa.value.trim(),
-        telefono_whatsapp: formulario.elements.telefono_whatsapp.value.trim(),
+        telefono_whatsapp: telefonoCompleto,
+        direccion: formulario.elements.direccion.value.trim(),
         dueno_id: sesion.rol === "SUPER_ADMIN" ? Number(sesion.duenoId) : undefined
       };
 
-      if (!datos.nombre || !datos.placa) {
-        errorForm.textContent = "El nombre y la placa son obligatorios.";
+      const faltantes = [
+        datos.nombre, datos.cedula, datos.numero_licencia, datos.tipo_licencia,
+        datos.vencimiento_licencia, datos.marca_modelo, datos.anio, datos.cupo, datos.placa
+      ];
+      if (faltantes.some((valor) => !valor)) {
+        errorForm.textContent = "Complete todos los campos obligatorios.";
         return;
       }
 

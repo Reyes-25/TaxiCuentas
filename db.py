@@ -30,6 +30,14 @@ CREATE TABLE IF NOT EXISTS Taxistas (
     telefono_whatsapp TEXT,
     fecha_ingreso TEXT NOT NULL,
     activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+    cedula TEXT UNIQUE NOT NULL,
+    numero_licencia TEXT UNIQUE NOT NULL,
+    tipo_licencia TEXT NOT NULL,
+    vencimiento_licencia TEXT NOT NULL,
+    marca_modelo TEXT NOT NULL,
+    anio INTEGER NOT NULL,
+    cupo TEXT UNIQUE NOT NULL,
+    direccion TEXT,
     FOREIGN KEY (dueno_id) REFERENCES Duenos(id)
 );
 
@@ -76,6 +84,21 @@ CREATE TABLE IF NOT EXISTS HistorialCuotas (
     modificado_por INTEGER NOT NULL,
     FOREIGN KEY (dueno_id) REFERENCES Duenos(id),
     FOREIGN KEY (modificado_por) REFERENCES Usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS SolicitudesAbono (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    taxista_id INTEGER NOT NULL,
+    cobrador_id INTEGER NOT NULL,
+    monto REAL NOT NULL CHECK (monto > 0),
+    fecha_solicitud TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'PENDIENTE'
+        CHECK (estado IN ('PENDIENTE', 'APROBADA', 'RECHAZADA')),
+    aprobado_por INTEGER,
+    fecha_aprobacion TEXT,
+    FOREIGN KEY (taxista_id) REFERENCES Taxistas(id),
+    FOREIGN KEY (cobrador_id) REFERENCES Usuarios(id),
+    FOREIGN KEY (aprobado_por) REFERENCES Usuarios(id)
 );
 
 CREATE TABLE IF NOT EXISTS Sesiones (

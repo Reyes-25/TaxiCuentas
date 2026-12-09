@@ -146,3 +146,15 @@
     *   **Tarea:** Implementación de la desactivación lógica de taxistas (Issue asignado en GitHub) y generación de enlace de WhatsApp. 
     *   **Evidencia:** Pull Request revisado y fusionado. 24 pruebas unitarias pasando en verde. Análisis de CodeQL exitoso.
     *   **Commit:** Merge automático de GitHub.
+
+    ### Fase 19: Lógica de Abonos y Aprobación del Dueño
+*   **Agente:** GitHub Copilot (VS Code)
+    *   **Tarea:** Implementación de la lógica de Solicitudes de Abono en `flota.py` (`solicitar_abono`, `aprobar_abono`, `rechazar_abono`). Creación de los endpoints correspondientes en `app.py` y adición de 3 pruebas unitarias en `tests/test_flota.py`.
+    *   **Evidencia:** 23 pruebas unitarias pasando en verde. Diseño atómico de aprobación de pagos y cálculo de deuda pendiente.
+    *   **Commit:** `[COPILOT] Implementación de Solicitudes de Abono (Backend y Pruebas)`
+
+    ### Fase 20: Flujo de Abonos y Aprobaciones
+*   **Agente:** GitHub Copilot (VS Code)
+    *   **Tarea:** Implementación del frontend y backend para el flujo de abonos. El Cobrador solicita abonos (que requieren aprobación del dueño) y el Dueño puede aprobar o rechazar. Se creó el endpoint `GET /api/abonos/pendientes`, botones de "Abonar a cuenta" y "Cobrar Deuda Total", y se ajustó la lógica para evitar pagos parciales no autorizados.
+    *   **Evidencia:** 25 pruebas unitarias pasando en verde. Flujo de cobros validado con roles.
+    *   **Commit:** `[COPILOT] Implementación completa de Abonos y Corrección de Reglas de Cobro`
