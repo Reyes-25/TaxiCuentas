@@ -38,8 +38,13 @@ class TestFlota(unittest.TestCase):
             (self.dueno_id, "dueno1", "hash"),
         )
         self.taxista_id = self._insertar(
-            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso) VALUES (?, ?, ?, ?)",
-            (self.dueno_id, "Juan Perez", "AAA-111", LUNES),
+            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso, cedula, "
+            "numero_licencia, tipo_licencia, vencimiento_licencia, marca_modelo, anio, cupo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                self.dueno_id, "Juan Perez", "AAA-111", LUNES, "8-123-456",
+                "LIC-100001", "C", "2030-12-31", "Toyota Corolla", 2020, "CUPO-001",
+            ),
         )
         self._insertar(
             "INSERT INTO HistorialCuotas (dueno_id, monto, vigente_desde, modificado_por) "
@@ -52,8 +57,13 @@ class TestFlota(unittest.TestCase):
             "INSERT INTO Duenos (nombre, telefono) VALUES (?, ?)", ("Flota Dos", "555-0002")
         )
         self.otro_taxista_id = self._insertar(
-            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso) VALUES (?, ?, ?, ?)",
-            (self.otro_dueno_id, "Pedro Gomez", "BBB-222", LUNES),
+            "INSERT INTO Taxistas (dueno_id, nombre, placa, fecha_ingreso, cedula, "
+            "numero_licencia, tipo_licencia, vencimiento_licencia, marca_modelo, anio, cupo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                self.otro_dueno_id, "Pedro Gomez", "BBB-222", LUNES, "4-789-012",
+                "LIC-200002", "C", "2031-06-30", "Hyundai Accent", 2019, "CUPO-002",
+            ),
         )
 
     def tearDown(self):

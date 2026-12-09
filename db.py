@@ -30,6 +30,14 @@ CREATE TABLE IF NOT EXISTS Taxistas (
     telefono_whatsapp TEXT,
     fecha_ingreso TEXT NOT NULL,
     activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+    cedula TEXT UNIQUE NOT NULL,
+    numero_licencia TEXT UNIQUE NOT NULL,
+    tipo_licencia TEXT NOT NULL,
+    vencimiento_licencia TEXT NOT NULL,
+    marca_modelo TEXT NOT NULL,
+    anio INTEGER NOT NULL,
+    cupo TEXT UNIQUE NOT NULL,
+    direccion TEXT,
     FOREIGN KEY (dueno_id) REFERENCES Duenos(id)
 );
 

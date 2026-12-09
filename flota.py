@@ -186,13 +186,43 @@ def registrar_pago(
 
 
 def registrar_taxista(
-    conn, usuario_id, nombre, placa, telefono_whatsapp, dueno_id=None
+    conn, usuario_id, nombre, placa, telefono_whatsapp, dueno_id=None,
+    cedula=None, numero_licencia=None, tipo_licencia=None,
+    vencimiento_licencia=None, marca_modelo=None, anio=None, cupo=None,
+    direccion=None,
 ):
     """Registra un taxista activo en la flota del usuario indicado."""
     if not nombre or not str(nombre).strip():
         raise ValueError("El nombre del taxista es obligatorio.")
     if not placa or not str(placa).strip():
         raise ValueError("La placa del taxista es obligatoria.")
+
+    obligatorios = {
+        "La cédula": cedula,
+        "El número de licencia": numero_licencia,
+        "El tipo de licencia": tipo_licencia,
+        "El vencimiento de la licencia": vencimiento_licencia,
+        "La marca y modelo": marca_modelo,
+        "El cupo": cupo,
+    }
+    for etiqueta, valor in obligatorios.items():
+        if not valor or not str(valor).strip():
+            raise ValueError(f"{etiqueta} del taxista es obligatorio.")
+
+    try:
+        vencimiento_licencia = _parse_fecha(str(vencimiento_licencia).strip()).isoformat()
+    except ValueError:
+        raise ValueError("El vencimiento de la licencia debe tener formato AAAA-MM-DD.")
+    try:
+        anio = int(anio)
+    except (TypeError, ValueError):
+        raise ValueError("El año del vehículo debe ser un número válido.")
+    if anio < 1900 or anio > datetime.now().year + 1:
+        raise ValueError("El año del vehículo no es válido.")
+
+    direccion = str(direccion).strip() if direccion else None
+    if direccion is not None and len(direccion) > 150:
+        raise ValueError("La dirección no puede superar los 150 caracteres.")
 
     usuario = conn.execute(
         "SELECT dueno_id, rol FROM Usuarios WHERE id = ?", (usuario_id,)
@@ -218,20 +248,40 @@ def registrar_taxista(
         dueno_destino = usuario["dueno_id"]
 
     fecha_ingreso = datetime.now().strftime("%Y-%m-%d")
-    conn.execute(
-        """
-        INSERT INTO Taxistas (dueno_id, nombre, placa, telefono_whatsapp, fecha_ingreso, activo)
-        VALUES (?, ?, ?, ?, ?, 1)
-        """,
-        (
-            dueno_destino,
-            str(nombre).strip(),
-            str(placa).strip(),
-            str(telefono_whatsapp).strip() if telefono_whatsapp else None,
-            fecha_ingreso,
-        ),
-    )
-    conn.commit()
+    try:
+        conn.execute(
+            """
+            INSERT INTO Taxistas (
+                dueno_id, nombre, placa, telefono_whatsapp, fecha_ingreso, activo,
+                cedula, numero_licencia, tipo_licencia, vencimiento_licencia,
+                marca_modelo, anio, cupo, direccion
+            )
+            VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                dueno_destino,
+                str(nombre).strip(),
+                str(placa).strip(),
+                str(telefono_whatsapp).strip() if telefono_whatsapp else None,
+                fecha_ingreso,
+                str(cedula).strip(),
+                str(numero_licencia).strip(),
+                str(tipo_licencia).strip(),
+                vencimiento_licencia,
+                str(marca_modelo).strip(),
+                anio,
+                str(cupo).strip(),
+                direccion,
+            ),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as exc:
+        conn.rollback()
+        if "UNIQUE" in str(exc).upper():
+            raise ValueError(
+                "Ya existe un taxista con esa cédula, licencia o cupo."
+            ) from exc
+        raise
     return True
 
 
@@ -1038,7 +1088,9 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
 
     taxistas = conn.execute(
         """
-        SELECT id, nombre, telefono_whatsapp, fecha_ingreso
+        SELECT id, nombre, telefono_whatsapp, fecha_ingreso, cedula, numero_licencia,
+               tipo_licencia, vencimiento_licencia, placa, cupo, marca_modelo, anio,
+               direccion
         FROM Taxistas
         WHERE dueno_id = ? AND activo = 1
         ORDER BY nombre
@@ -1120,6 +1172,16 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
                 "taxista_id": taxista["id"],
                 "nombre": taxista["nombre"],
                 "telefono_whatsapp": taxista["telefono_whatsapp"],
+                "cedula": taxista["cedula"],
+                "numero_licencia": taxista["numero_licencia"],
+                "tipo_licencia": taxista["tipo_licencia"],
+                "vencimiento_licencia": taxista["vencimiento_licencia"],
+                "placa": taxista["placa"],
+                "cupo": taxista["cupo"],
+                "marca_modelo": taxista["marca_modelo"],
+                "anio": taxista["anio"],
+                "direccion": taxista["direccion"],
+                "fecha_ingreso": taxista["fecha_ingreso"],
                 "deuda": calcular_deuda(conn, taxista["id"], fecha_actual),
                 "dias": dias,
             }

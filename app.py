@@ -356,6 +356,14 @@ class Manejador(BaseHTTPRequestHandler):
                 datos.get("placa"),
                 datos.get("telefono_whatsapp"),
                 datos.get("dueno_id"),
+                cedula=datos.get("cedula"),
+                numero_licencia=datos.get("numero_licencia"),
+                tipo_licencia=datos.get("tipo_licencia"),
+                vencimiento_licencia=datos.get("vencimiento_licencia"),
+                marca_modelo=datos.get("marca_modelo"),
+                anio=datos.get("anio"),
+                cupo=datos.get("cupo"),
+                direccion=datos.get("direccion"),
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
