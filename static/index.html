@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TAXICUENTAS - Panel de Flota</title>
+  <title>TAXI CUENTAS - Panel de Flota</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
   <style>
     :root {
       --negro: #111111;
@@ -82,6 +83,88 @@
       letter-spacing: 0.03em;
     }
 
+    .marca-fila {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .marca-texto {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .marca h1 {
+      font-weight: 800;
+    }
+
+    .logo-cabecera,
+    .logo-login {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .logo-login {
+      display: block;
+      margin: 0 auto 10px;
+    }
+
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: #111111;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+
+    #splashScreen.splash-oculto {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 150px;
+      height: 150px;
+      border-radius: 32px;
+      object-fit: cover;
+      box-shadow: 0 0 44px rgba(255, 204, 0, 0.35);
+      animation: splashPulso 1.8s ease-in-out infinite;
+    }
+
+    .splash-titulo {
+      color: var(--amarillo);
+      font-size: clamp(1.8rem, 6vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 18px rgba(255, 204, 0, 0.4);
+    }
+
+    .splash-texto {
+      color: var(--texto-suave);
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+    }
+
+    @keyframes splashPulso {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-logo {
+        animation: none;
+      }
+    }
+
     .acciones-cabecera {
       display: flex;
       flex-wrap: wrap;
@@ -134,9 +217,13 @@
     }
 
     .btn-primario::before {
-      content: "+";
-      font-size: 1.15rem;
-      line-height: 1;
+      content: "";
+      flex: none;
+      width: 14px;
+      height: 14px;
+      background:
+        linear-gradient(currentColor, currentColor) center / 100% 2.5px no-repeat,
+        linear-gradient(currentColor, currentColor) center / 2.5px 100% no-repeat;
     }
 
     .btn-primario:hover {
@@ -455,6 +542,28 @@
       background: #0c0c0c;
     }
 
+    .led.futuro {
+      border-color: #1f1f1f;
+      background: #050505;
+    }
+
+    .led.exonerado {
+      border-color: #4a4a4a;
+      background-color: #1a1a1a;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.06) 0,
+        rgba(255, 255, 255, 0.06) 1px,
+        transparent 1px,
+        transparent 6px
+      );
+    }
+
+    .led.acuerdo_ingreso {
+      border-color: rgba(112, 148, 180, 0.45);
+      background: #141b22;
+    }
+
     .led-luz {
       width: 20px;
       height: 20px;
@@ -495,6 +604,24 @@
     .led.gris .led-luz {
       background: #2a2a2a;
       border-color: #454545;
+      box-shadow: none;
+    }
+
+    .led.futuro .led-luz {
+      background: #151515;
+      border-color: #222222;
+      box-shadow: none;
+    }
+
+    .led.exonerado .led-luz {
+      background: #3a3a3a;
+      border-color: #5a5a5a;
+      box-shadow: none;
+    }
+
+    .led.acuerdo_ingreso .led-luz {
+      background: #4a6175;
+      border-color: #7895ad;
       box-shadow: none;
     }
 
@@ -729,7 +856,8 @@
     }
 
     .campo input,
-    .campo select {
+    .campo select,
+    .campo textarea {
       width: 100%;
       padding: 11px 12px;
       color: var(--texto);
@@ -744,13 +872,24 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
+    .campo textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
     .campo input[readonly] {
       color: var(--texto-suave);
       cursor: not-allowed;
     }
 
+    #campoPlaca,
+    #campoCupo {
+      text-transform: uppercase;
+    }
+
     .campo input:focus,
-    .campo select:focus {
+    .campo select:focus,
+    .campo textarea:focus {
       border-color: var(--amarillo);
       box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.14);
     }
@@ -827,6 +966,91 @@
     .btn-guardar:disabled {
       cursor: wait;
       opacity: 0.6;
+    }
+
+    .btn-peligro {
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: #fff;
+      background: #b3261e;
+      border: 1px solid #d13b32;
+    }
+
+    .btn-peligro:hover {
+      background: #c62d25;
+    }
+
+    .btn-peligro:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+
+    .tabs-ajustes {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .tab-ajuste {
+      flex: 1;
+      padding: 9px 10px;
+      color: var(--texto-suave);
+      background: transparent;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tab-ajuste:hover {
+      color: var(--texto);
+      border-color: #666666;
+    }
+
+    .tab-ajuste.activo {
+      color: var(--negro);
+      background: var(--amarillo);
+      border-color: #ffd633;
+    }
+
+    .taxista-bloqueado-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+    }
+
+    .taxista-bloqueado-info {
+      display: grid;
+      gap: 3px;
+      color: var(--texto-suave);
+      font-size: 0.8rem;
+    }
+
+    .taxista-bloqueado-info strong {
+      color: var(--texto);
+    }
+
+    .taxista-bloqueado-acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .oculto {
@@ -945,6 +1169,18 @@
     .btn-sesion:hover {
       color: var(--texto);
       border-color: #666666;
+    }
+
+    .btn-icono {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-icono svg {
+      flex: none;
+      width: 15px;
+      height: 15px;
     }
 
     .btn-volver {
@@ -1160,10 +1396,16 @@
   </style>
 </head>
 <body>
+  <div id="splashScreen" role="status" aria-live="polite">
+    <img class="splash-logo" src="/static/logo.png" alt="Logo Taxi Cuentas" width="150" height="150" onerror="this.style.display='none'">
+    <h2 class="splash-titulo">TAXI CUENTAS</h2>
+    <p class="splash-texto">Preparando su flota...</p>
+  </div>
+
   <section id="pantallaLogin" class="login-pantalla">
     <form id="formLogin" class="login-panel">
       <div>
-        <span class="login-icono" aria-hidden="true"></span>
+        <img class="logo-login" src="/static/logo.png" alt="Logo Taxi Cuentas" width="40" height="40" onerror="this.style.display='none'">
         <h1>TAXICUENTAS <span>Acceso</span></h1>
       </div>
       <p class="login-descripcion">Ingrese sus credenciales para administrar la flota.</p>
@@ -1184,13 +1426,17 @@
   <section id="pantallaRegistro" class="login-pantalla oculto">
     <form id="formRegistro" class="login-panel registro-panel">
       <div>
-        <span class="login-icono" aria-hidden="true"></span>
+        <img class="logo-login" src="/static/logo.png" alt="Logo Taxi Cuentas" width="40" height="40" onerror="this.style.display='none'">
         <h1>TAXICUENTAS <span>Registro</span></h1>
       </div>
       <p id="registroDescripcion" class="login-descripcion"></p>
       <label id="registroCampoNombre" class="campo">
         Flota
         <input id="registroNombre" type="text" readonly>
+      </label>
+      <label id="registroCampoNombreReal" class="campo">
+        Nombre y Apellido
+        <input id="registroNombreReal" name="nombre_real" type="text" maxlength="80" autocomplete="name" placeholder="Ej. Amir Reyes">
       </label>
       <label class="campo">
         Usuario
@@ -1213,8 +1459,13 @@
   <main id="panelApp" class="contenedor oculto">
     <header>
       <div class="marca">
-        <h1>TAXICUENTAS <span>Calendario LED</span></h1>
-        <p class="subtitulo">Control diario de cuotas de la flota</p>
+        <div class="marca-fila">
+          <img class="logo-cabecera" src="/static/logo.png" alt="Logo Taxi Cuentas" width="40" height="40" onerror="this.style.display='none'">
+          <div class="marca-texto">
+            <h1>TAXI CUENTAS</h1>
+            <p id="subtituloMarca" class="subtitulo"></p>
+          </div>
+        </div>
         <p id="mensajeRol" class="mensaje-rol"></p>
       </div>
       <div class="acciones-cabecera">
@@ -1224,8 +1475,15 @@
         </div>
         <button id="btnVolverFlotas" class="btn-sesion btn-volver oculto" type="button">Volver a Flotas</button>
         <a id="btnSoporte" class="btn-sesion oculto" href="#" target="_blank" rel="noopener noreferrer">Soporte WhatsApp</a>
-        <button id="btnConfiguracion" class="btn-sesion oculto" type="button">⚙️ Configuración</button>
+        <button id="btnConfiguracion" class="btn-sesion btn-icono oculto" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Ajustes</span>
+        </button>
         <button id="btnAprobaciones" class="btn-sesion oculto" type="button">Aprobaciones Pendientes<span id="badgeAprobaciones" class="badge oculto">0</span></button>
+        <button id="btnExoneraciones" class="btn-sesion oculto" type="button">Exoneraciones Pendientes<span id="badgeExoneraciones" class="badge oculto">0</span></button>
         <button id="btnAñadir" class="btn-primario" type="button">Añadir Taxista</button>
         <button id="btnLogout" class="btn-sesion" type="button">Cerrar sesión</button>
       </div>
@@ -1376,28 +1634,92 @@
     <div class="modal-fondo" data-cerrar="modalConfiguracion"></div>
     <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="configuracionTitulo">
       <div class="modal-cabecera">
-        <h2 id="configuracionTitulo">Configuración de la flota</h2>
+        <h2 id="configuracionTitulo">Ajustes de la flota</h2>
         <button id="btnCerrarConfiguracion" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
       </div>
-      <form id="formTarifa" class="formulario">
+      <div class="tabs-ajustes" role="tablist" aria-label="Ajustes de la flota">
+        <button id="tabAjustesGeneral" class="tab-ajuste activo" type="button" role="tab" aria-selected="true">General</button>
+        <button id="tabTaxistasBloqueados" class="tab-ajuste" type="button" role="tab" aria-selected="false">Taxistas Bloqueados</button>
+      </div>
+      <div id="panelAjustesGeneral">
+        <form id="formTarifa" class="formulario">
+          <label class="campo">
+            Tarifa diaria (USD)
+            <input id="configTarifa" name="tarifa" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
+          </label>
+          <div class="modal-acciones">
+            <button id="btnGuardarTarifa" class="btn-guardar" type="submit">Guardar tarifa</button>
+          </div>
+        </form>
+        <form id="formHoraTope" class="formulario">
+          <label class="campo">
+            Hora tope de pago
+            <input id="configHoraTope" name="hora_tope" type="time" required>
+          </label>
+          <div class="modal-acciones">
+            <button id="btnGuardarHoraTope" class="btn-guardar" type="submit">Guardar hora tope</button>
+          </div>
+        </form>
+        <p id="errorConfiguracion" class="error-form" role="alert"></p>
+      </div>
+      <div id="panelTaxistasBloqueados" class="oculto">
+        <div id="listaTaxistasBloqueados" class="aprobaciones-lista" aria-live="polite"></div>
+        <p id="errorTaxistasBloqueados" class="error-form" role="alert"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalEliminarFlota" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalEliminarFlota"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="eliminarFlotaTitulo">
+      <div class="modal-cabecera">
+        <h2 id="eliminarFlotaTitulo">Eliminar Flota</h2>
+        <button id="btnCerrarEliminarFlota" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="formEliminarFlota" class="formulario">
+        <p class="login-descripcion">Esta acción eliminará permanentemente la flota, sus usuarios, taxistas, pagos y configuraciones. Solo un Super Administrador puede hacerlo y no se puede deshacer.</p>
+        <p id="eliminarFlotaNombre" class="login-descripcion"></p>
+        <label class="campo">
+          Escriba el nombre exacto de la flota para confirmar
+          <input id="eliminarFlotaConfirmacion" name="confirmacion" type="text" required autocomplete="off">
+        </label>
+        <p id="errorEliminarFlota" class="error-form" role="alert"></p>
+        <div class="modal-acciones">
+          <button id="btnCancelarEliminarFlota" class="btn-secundario" type="button">Cancelar</button>
+          <button id="btnConfirmarEliminarFlota" class="btn-peligro" type="submit">Eliminar Flota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalOnboarding" class="modal" aria-hidden="true">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="onboardingTitulo">
+      <div class="modal-cabecera">
+        <h2 id="onboardingTitulo">Bienvenido. Configure su flota</h2>
+      </div>
+      <form id="formOnboarding" class="formulario">
+        <p class="login-descripcion">Complete los datos de su flota para empezar a usar TaxiCuentas.</p>
+        <label class="campo">
+          Nombre de la flota
+          <input id="onboardingNombreFlota" name="nombre_flota" type="text" required maxlength="80" autocomplete="organization" placeholder="Ej. Flota Panamá">
+        </label>
         <label class="campo">
           Tarifa diaria (USD)
-          <input id="configTarifa" name="tarifa" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
+          <input id="onboardingTarifa" name="tarifa" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
         </label>
-        <div class="modal-acciones">
-          <button id="btnGuardarTarifa" class="btn-guardar" type="submit">Guardar tarifa</button>
-        </div>
-      </form>
-      <form id="formHoraTope" class="formulario">
         <label class="campo">
           Hora tope de pago
-          <input id="configHoraTope" name="hora_tope" type="time" required>
+          <input id="onboardingHoraTope" name="hora_tope" type="time" required>
         </label>
+        <label class="campo">
+          WhatsApp de soporte
+          <input id="onboardingWhatsapp" name="whatsapp_soporte" type="tel" required autocomplete="tel" placeholder="Ej. 50760000000">
+        </label>
+        <p id="errorOnboarding" class="error-form" role="alert"></p>
         <div class="modal-acciones">
-          <button id="btnGuardarHoraTope" class="btn-guardar" type="submit">Guardar hora tope</button>
+          <button id="btnGuardarOnboarding" class="btn-guardar" type="submit">Guardar y Entrar</button>
         </div>
       </form>
-      <p id="errorConfiguracion" class="error-form" role="alert"></p>
     </div>
   </div>
 
@@ -1410,6 +1732,7 @@
       </div>
       <dl id="perfilLista" class="perfil-lista"></dl>
       <div class="modal-acciones">
+        <button id="btnBloquearTaxista" class="btn-peligro oculto" type="button">Bloquear Taxista</button>
         <button id="btnCerrarPerfilAbajo" class="btn-secundario" type="button">Cerrar</button>
       </div>
     </div>
@@ -1449,6 +1772,44 @@
     </div>
   </div>
 
+  <div id="modalExoneracion" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalExoneracion"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="exoneracionTitulo">
+      <div class="modal-cabecera">
+        <h2 id="exoneracionTitulo">Justificar un día</h2>
+        <button id="btnCerrarExoneracion" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="formExoneracion" class="formulario">
+        <p id="exoneracionTaxista" class="login-descripcion"></p>
+        <label class="campo">
+          Fecha
+          <input id="exoneracionFecha" name="fecha" type="date" required>
+        </label>
+        <label class="campo">
+          Motivo
+          <textarea id="exoneracionMotivo" name="motivo" required maxlength="300" placeholder="Explique por qué este día no debe generar deuda"></textarea>
+        </label>
+        <p id="errorExoneracion" class="error-form" role="alert"></p>
+        <div class="modal-acciones">
+          <button id="btnCancelarExoneracion" class="btn-secundario" type="button">Cancelar</button>
+          <button id="btnEnviarExoneracion" class="btn-guardar" type="submit">Enviar solicitud</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalExoneraciones" class="modal" aria-hidden="true">
+    <div class="modal-fondo" data-cerrar="modalExoneraciones"></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="exoneracionesTitulo">
+      <div class="modal-cabecera">
+        <h2 id="exoneracionesTitulo">Exoneraciones pendientes</h2>
+        <button id="btnCerrarExoneraciones" class="btn-cerrar" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="listaExoneraciones" class="aprobaciones-lista" aria-live="polite"></div>
+      <p id="errorExoneraciones" class="error-form" role="alert"></p>
+    </div>
+  </div>
+
   <script>
     const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
     const contenedor = document.getElementById("lista");
@@ -1483,10 +1844,48 @@
     const btnGuardarTarifa = document.getElementById("btnGuardarTarifa");
     const btnGuardarHoraTope = document.getElementById("btnGuardarHoraTope");
     const errorConfiguracion = document.getElementById("errorConfiguracion");
+    const tabAjustesGeneral = document.getElementById("tabAjustesGeneral");
+    const tabTaxistasBloqueados = document.getElementById("tabTaxistasBloqueados");
+    const panelAjustesGeneral = document.getElementById("panelAjustesGeneral");
+    const panelTaxistasBloqueados = document.getElementById("panelTaxistasBloqueados");
+    const listaTaxistasBloqueados = document.getElementById("listaTaxistasBloqueados");
+    const errorTaxistasBloqueados = document.getElementById("errorTaxistasBloqueados");
+    const modalEliminarFlota = document.getElementById("modalEliminarFlota");
+    const formEliminarFlota = document.getElementById("formEliminarFlota");
+    const eliminarFlotaNombre = document.getElementById("eliminarFlotaNombre");
+    const eliminarFlotaConfirmacion = document.getElementById("eliminarFlotaConfirmacion");
+    const errorEliminarFlota = document.getElementById("errorEliminarFlota");
+    const btnConfirmarEliminarFlota = document.getElementById("btnConfirmarEliminarFlota");
+    let duenoIdAEliminar = null;
+    let nombreFlotaAEliminar = "";
+    const modalOnboarding = document.getElementById("modalOnboarding");
+    const formOnboarding = document.getElementById("formOnboarding");
+    const onboardingNombreFlota = document.getElementById("onboardingNombreFlota");
+    const onboardingTarifa = document.getElementById("onboardingTarifa");
+    const onboardingHoraTope = document.getElementById("onboardingHoraTope");
+    const onboardingWhatsapp = document.getElementById("onboardingWhatsapp");
+    const errorOnboarding = document.getElementById("errorOnboarding");
+    const btnGuardarOnboarding = document.getElementById("btnGuardarOnboarding");
     const modalPerfil = document.getElementById("modalPerfil");
     const perfilLista = document.getElementById("perfilLista");
+    const btnBloquearTaxista = document.getElementById("btnBloquearTaxista");
+    let taxistaPerfilActual = null;
     const btnAprobaciones = document.getElementById("btnAprobaciones");
     const badgeAprobaciones = document.getElementById("badgeAprobaciones");
+    const btnExoneraciones = document.getElementById("btnExoneraciones");
+    const badgeExoneraciones = document.getElementById("badgeExoneraciones");
+    const modalExoneracion = document.getElementById("modalExoneracion");
+    const exoneracionTitulo = document.getElementById("exoneracionTitulo");
+    const formExoneracion = document.getElementById("formExoneracion");
+    const exoneracionTaxista = document.getElementById("exoneracionTaxista");
+    const exoneracionFecha = document.getElementById("exoneracionFecha");
+    const exoneracionMotivo = document.getElementById("exoneracionMotivo");
+    const errorExoneracion = document.getElementById("errorExoneracion");
+    const btnEnviarExoneracion = document.getElementById("btnEnviarExoneracion");
+    const modalExoneraciones = document.getElementById("modalExoneraciones");
+    const listaExoneraciones = document.getElementById("listaExoneraciones");
+    const errorExoneraciones = document.getElementById("errorExoneraciones");
+    let exoneracionTaxistaId = null;
     const modalAbono = document.getElementById("modalAbono");
     const formAbono = document.getElementById("formAbono");
     const abonoTaxista = document.getElementById("abonoTaxista");
@@ -1499,6 +1898,8 @@
     let abonoTaxistaId = null;
     let abonoFechaCuota = null;
     const mensajeRol = document.getElementById("mensajeRol");
+    const subtituloMarca = document.getElementById("subtituloMarca");
+    const splashScreen = document.getElementById("splashScreen");
     const adminBarra = document.getElementById("adminBarra");
     const btnNuevoDueno = document.getElementById("btnNuevoDueno");
     const soporteTelefono = document.getElementById("soporteTelefono");
@@ -1520,6 +1921,8 @@
     const registroDescripcion = document.getElementById("registroDescripcion");
     const registroCampoNombre = document.getElementById("registroCampoNombre");
     const registroNombre = document.getElementById("registroNombre");
+    const registroCampoNombreReal = document.getElementById("registroCampoNombreReal");
+    const registroNombreReal = document.getElementById("registroNombreReal");
     const registroUsuario = document.getElementById("registroUsuario");
     const registroTelefono = document.getElementById("registroTelefono");
     const registroContrasena = document.getElementById("registroContrasena");
@@ -1531,7 +1934,10 @@
       rol: sessionStorage.getItem("rol") || "",
       duenoId: sessionStorage.getItem("dueno_id") || "",
       usuarioId: sessionStorage.getItem("usuario_id") || "",
-      token: sessionStorage.getItem("token") || ""
+      token: sessionStorage.getItem("token") || "",
+      nombreUsuario: sessionStorage.getItem("nombre_usuario") || "",
+      nombre: sessionStorage.getItem("nombre") || "",
+      flota: sessionStorage.getItem("dueno_nombre") || ""
     };
 
     let CUOTA_DIARIA = 15.0;
@@ -1591,7 +1997,10 @@
         rojo: "deuda",
         libre: "domingo libre",
         amarillo: "aun dentro del plazo",
-        gris: "sin cuota o futuro"
+        gris: "sin cuota",
+        futuro: "futuro",
+        exonerado: "exonerado",
+        acuerdo_ingreso: "ingreso acordado"
       };
       const led = document.createElement("div");
       led.className = `led ${estado || ""}`;
@@ -1656,6 +2065,16 @@
       botonPerfil.setAttribute("aria-label", `Ver perfil de ${taxista.nombre || "taxista"}`);
       botonPerfil.addEventListener("click", () => abrirModalPerfil(taxista));
       filaNombre.appendChild(botonPerfil);
+      if ((sesion.rol === "COBRADOR" || sesion.rol === "DUENO") && taxistaId) {
+        const botonJustificar = document.createElement("button");
+        botonJustificar.type = "button";
+        botonJustificar.className = "btn-abonar";
+        botonJustificar.textContent = sesion.rol === "DUENO" ? "Exonerar Día" : "Justificar Día";
+        botonJustificar.addEventListener("click", () =>
+          abrirModalExoneracion(taxistaId, taxista.nombre)
+        );
+        filaNombre.appendChild(botonJustificar);
+      }
       if ((sesion.rol === "COBRADOR" || sesion.rol === "DUENO") && tieneDeuda && taxistaId) {
         // El dueño registra el pago directo: usa el primer LED pendiente de la semana.
         const indicePendiente = DIAS.findIndex(
@@ -1813,6 +2232,13 @@
       bloquear.addEventListener("click", () => cambiarEstadoDueno(dueno));
       acciones.appendChild(bloquear);
 
+      const eliminarFlota = document.createElement("button");
+      eliminarFlota.type = "button";
+      eliminarFlota.textContent = "Eliminar Flota";
+      eliminarFlota.classList.add("peligro");
+      eliminarFlota.addEventListener("click", () => abrirModalEliminarFlota(dueno));
+      acciones.appendChild(eliminarFlota);
+
       contenedorDueno.appendChild(tarjeta);
       contenedorDueno.appendChild(acciones);
       return contenedorDueno;
@@ -1838,26 +2264,70 @@
       return Number(sesion.duenoId) || 1;
     }
 
+    // Guarda la identidad que devuelve el backend. `datos.nombre` quedará listo para
+    // el nombre real del usuario; mientras no exista se usa `nombre_usuario`.
+    function guardarIdentidad(datos) {
+      sesion.nombreUsuario = datos.nombre_usuario || "";
+      sesion.nombre = datos.nombre_real || datos.nombre || "";
+      sesion.flota = datos.dueno_nombre || "";
+      sessionStorage.setItem("nombre_usuario", sesion.nombreUsuario);
+      sessionStorage.setItem("nombre", sesion.nombre);
+      sessionStorage.setItem("dueno_nombre", sesion.flota);
+    }
+
+    function establecerSesion(datos) {
+      sesion.rol = datos.rol || "";
+      sesion.duenoId = datos.dueno_id != null ? String(datos.dueno_id) : "";
+      sesion.usuarioId = datos.id != null ? String(datos.id) : "";
+      sesion.token = datos.token || "";
+
+      sessionStorage.setItem("rol", sesion.rol);
+      sessionStorage.setItem("dueno_id", sesion.duenoId);
+      sessionStorage.setItem("usuario_id", sesion.usuarioId);
+      sessionStorage.setItem("token", sesion.token);
+      guardarIdentidad(datos);
+    }
+
+    function textoBienvenida() {
+      const nombre = sesion.nombre || sesion.nombreUsuario;
+      const secundario = {
+        DUENO: "Gestionando su flota",
+        COBRADOR: "Listo para cobrar",
+        SUPER_ADMIN: "Supervisando el sistema"
+      }[sesion.rol] || "";
+      if (!nombre) {
+        return secundario;
+      }
+      return secundario
+        ? `Bienvenido(a) ${nombre} · ${secundario}`
+        : `Bienvenido(a) ${nombre}`;
+    }
+
+    function actualizarSubtitulo() {
+      if (sesion.rol === "SUPER_ADMIN") {
+        subtituloMarca.textContent = "Administración Global";
+      } else if (sesion.rol === "DUENO" || sesion.rol === "COBRADOR") {
+        subtituloMarca.textContent = sesion.flota;
+      } else {
+        subtituloMarca.textContent = "";
+      }
+    }
+
     function configurarRol() {
       const rol = sesion.rol;
       const puedeConfigurar = rol === "SUPER_ADMIN" || rol === "DUENO";
 
-      if (rol === "SUPER_ADMIN") {
-        mensajeRol.textContent = "Bienvenido, Super Administrador.";
-      } else if (rol === "DUENO") {
-        mensajeRol.textContent = "Bienvenido, Dueño. Gestionando su flota.";
-      } else if (rol === "COBRADOR") {
-        mensajeRol.textContent = "Bienvenido, Cobrador. Ver y cobrar.";
-      } else {
-        mensajeRol.textContent = "";
-      }
+      mensajeRol.textContent = textoBienvenida();
+      actualizarSubtitulo();
 
       botonAnadir.classList.toggle("oculto", !puedeConfigurar);
       botonAnadir.disabled = !puedeConfigurar;
       btnConfiguracion.classList.toggle("oculto", rol !== "DUENO");
       btnAprobaciones.classList.toggle("oculto", rol !== "DUENO");
+      btnExoneraciones.classList.toggle("oculto", rol !== "DUENO");
       if (rol !== "DUENO") {
         badgeAprobaciones.classList.add("oculto");
+        badgeExoneraciones.classList.add("oculto");
       }
     }
 
@@ -1880,6 +2350,7 @@
       cargarPanel(duenoPanelActual());
       if (sesion.rol === "DUENO") {
         cargarAbonosPendientes();
+        cargarExoneracionesPendientes();
       }
     }
 
@@ -1894,9 +2365,13 @@
       cerrarModalDueno();
       cerrarModalInvitacion();
       cerrarModalConfiguracion();
+      cerrarModalEliminarFlota();
+      cerrarModalOnboarding();
       cerrarModalPerfil();
       cerrarModalAbono();
       cerrarModalAprobaciones();
+      cerrarModalExoneracion();
+      cerrarModalExoneraciones();
       loginError.textContent = "";
       window.setTimeout(() => loginUsuario.focus(), 50);
     }
@@ -1906,10 +2381,18 @@
       sessionStorage.removeItem("dueno_id");
       sessionStorage.removeItem("usuario_id");
       sessionStorage.removeItem("token");
+      sessionStorage.removeItem("nombre_usuario");
+      sessionStorage.removeItem("nombre");
+      sessionStorage.removeItem("dueno_nombre");
       sesion.rol = "";
       sesion.duenoId = "";
       sesion.usuarioId = "";
       sesion.token = "";
+      sesion.nombreUsuario = "";
+      sesion.nombre = "";
+      sesion.flota = "";
+      subtituloMarca.textContent = "";
+      mensajeRol.textContent = "";
       CUOTA_DIARIA = 15.0;
       horaTopeActual = "18:00";
       formLogin.reset();
@@ -1951,7 +2434,7 @@
       btnVolverFlotas.classList.add("oculto");
       botonAnadir.classList.add("oculto");
       botonAnadir.disabled = true;
-      mensajeRol.textContent = "Bienvenido, Super Administrador. Seleccione una flota.";
+      mensajeRol.textContent = `${textoBienvenida()} · Seleccione una flota`;
       mostrarMensajeDuenos("Cargando flotas...");
       cargarSoporte();
 
@@ -2062,6 +2545,7 @@
       errorConfiguracion.textContent = "";
       configTarifa.value = Number(CUOTA_DIARIA).toFixed(2);
       configHoraTope.value = horaTopeActual;
+      mostrarTabAjustes("general");
       modalConfiguracion.classList.add("abierto");
       modalConfiguracion.setAttribute("aria-hidden", "false");
       window.setTimeout(() => configTarifa.focus(), 50);
@@ -2071,6 +2555,100 @@
       modalConfiguracion.classList.remove("abierto");
       modalConfiguracion.setAttribute("aria-hidden", "true");
       errorConfiguracion.textContent = "";
+      errorTaxistasBloqueados.textContent = "";
+    }
+
+    function mostrarTabAjustes(tab) {
+      const esGeneral = tab === "general";
+      tabAjustesGeneral.classList.toggle("activo", esGeneral);
+      tabTaxistasBloqueados.classList.toggle("activo", !esGeneral);
+      tabAjustesGeneral.setAttribute("aria-selected", String(esGeneral));
+      tabTaxistasBloqueados.setAttribute("aria-selected", String(!esGeneral));
+      panelAjustesGeneral.classList.toggle("oculto", !esGeneral);
+      panelTaxistasBloqueados.classList.toggle("oculto", esGeneral);
+      if (!esGeneral) {
+        cargarTaxistasBloqueados();
+      }
+    }
+
+    function abrirModalOnboarding(datos = {}) {
+      errorOnboarding.textContent = "";
+      formOnboarding.reset();
+      onboardingNombreFlota.value = datos.nombre || "";
+      onboardingTarifa.value = "15.00";
+      onboardingHoraTope.value = "18:00";
+      onboardingWhatsapp.value = datos.whatsapp || "";
+      modalOnboarding.classList.add("abierto");
+      modalOnboarding.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => onboardingNombreFlota.focus(), 50);
+    }
+
+    function cerrarModalOnboarding() {
+      modalOnboarding.classList.remove("abierto");
+      modalOnboarding.setAttribute("aria-hidden", "true");
+      errorOnboarding.textContent = "";
+    }
+
+    async function guardarOnboarding(evento) {
+      evento.preventDefault();
+      errorOnboarding.textContent = "";
+
+      const nombreFlota = onboardingNombreFlota.value.trim();
+      const tarifa = Number(onboardingTarifa.value);
+      const horaTope = onboardingHoraTope.value;
+      const whatsappSoporte = onboardingWhatsapp.value.trim();
+      if (!nombreFlota) {
+        errorOnboarding.textContent = "El nombre de la flota es obligatorio.";
+        return;
+      }
+      if (!Number.isFinite(tarifa) || tarifa <= 0) {
+        errorOnboarding.textContent = "La tarifa debe ser mayor a cero.";
+        return;
+      }
+      if (!horaTope) {
+        errorOnboarding.textContent = "La hora tope es obligatoria.";
+        return;
+      }
+      if (!whatsappSoporte) {
+        errorOnboarding.textContent = "El WhatsApp de soporte es obligatorio.";
+        return;
+      }
+
+      btnGuardarOnboarding.disabled = true;
+      btnGuardarOnboarding.textContent = "Guardando...";
+      try {
+        const respuesta = await apiFetch("/api/configuracion/inicial", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nombre_flota: nombreFlota,
+            tarifa,
+            hora_tope: horaTope,
+            whatsapp_soporte: whatsappSoporte
+          })
+        });
+        const resultado = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalOnboarding();
+          mostrarErrorSesion(resultado);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(
+            resultado.error || `Error del servidor: ${respuesta.status}`
+          );
+        }
+
+        sesion.flota = nombreFlota;
+        sessionStorage.setItem("dueno_nombre", nombreFlota);
+        cerrarModalOnboarding();
+        mostrarPanel();
+      } catch (error) {
+        errorOnboarding.textContent = error.message;
+      } finally {
+        btnGuardarOnboarding.disabled = false;
+        btnGuardarOnboarding.textContent = "Guardar y Entrar";
+      }
     }
 
     function abrirModalPerfil(taxista) {
@@ -2100,6 +2678,10 @@
         fila.appendChild(dd);
         perfilLista.appendChild(fila);
       });
+      taxistaPerfilActual = taxista;
+      const puedeBloquear =
+        sesion.rol === "DUENO" && Boolean(taxista.taxista_id || taxista.id);
+      btnBloquearTaxista.classList.toggle("oculto", !puedeBloquear);
       modalPerfil.classList.add("abierto");
       modalPerfil.setAttribute("aria-hidden", "false");
     }
@@ -2107,6 +2689,7 @@
     function cerrarModalPerfil() {
       modalPerfil.classList.remove("abierto");
       modalPerfil.setAttribute("aria-hidden", "true");
+      taxistaPerfilActual = null;
     }
 
     async function guardarConfiguracionDueno(url, cuerpo, boton, mensajeExito) {
@@ -2135,6 +2718,210 @@
         errorConfiguracion.textContent = error.message;
       } finally {
         boton.disabled = false;
+      }
+    }
+
+    async function bloquearTaxista(taxistaId) {
+      try {
+        const respuesta = await apiFetch(`/api/taxistas/${taxistaId}/bloquear`, {
+          method: "POST"
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalPerfil();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        cerrarModalPerfil();
+        mostrarModal("Taxista bloqueado", datos.mensaje || "Taxista bloqueado correctamente.", null);
+        cargarPanel(duenoPanelActual());
+        if (!panelTaxistasBloqueados.classList.contains("oculto")) {
+          cargarTaxistasBloqueados();
+        }
+      } catch (error) {
+        mostrarModal("Error", error.message, null);
+      }
+    }
+
+    async function cargarTaxistasBloqueados() {
+      errorTaxistasBloqueados.textContent = "";
+      listaTaxistasBloqueados.innerHTML = '<div class="mensaje">Cargando taxistas bloqueados...</div>';
+      try {
+        const respuesta = await apiFetch("/api/taxistas/bloqueados");
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalConfiguracion();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        const taxistas = Array.isArray(datos.taxistas) ? datos.taxistas : [];
+        listaTaxistasBloqueados.innerHTML = "";
+        if (taxistas.length === 0) {
+          const vacio = document.createElement("div");
+          vacio.className = "mensaje";
+          vacio.textContent = "No hay taxistas bloqueados.";
+          listaTaxistasBloqueados.appendChild(vacio);
+          return;
+        }
+        taxistas.forEach((taxista) => {
+          listaTaxistasBloqueados.appendChild(crearItemTaxistaBloqueado(taxista));
+        });
+      } catch (error) {
+        errorTaxistasBloqueados.textContent = `No se pudieron cargar los taxistas: ${error.message}`;
+      }
+    }
+
+    function crearItemTaxistaBloqueado(taxista) {
+      const item = document.createElement("div");
+      item.className = "taxista-bloqueado-item";
+
+      const info = document.createElement("div");
+      info.className = "taxista-bloqueado-info";
+      const nombre = document.createElement("strong");
+      nombre.textContent = taxista.nombre || "Taxista sin nombre";
+      const detalle = document.createElement("span");
+      detalle.textContent = `Placa: ${taxista.placa || "—"} · Cupo: ${taxista.cupo || "—"}`;
+      info.appendChild(nombre);
+      info.appendChild(detalle);
+
+      const acciones = document.createElement("div");
+      acciones.className = "taxista-bloqueado-acciones";
+
+      const desbloquear = document.createElement("button");
+      desbloquear.type = "button";
+      desbloquear.className = "btn-secundario";
+      desbloquear.textContent = "Desbloquear";
+      desbloquear.addEventListener("click", () =>
+        desbloquearTaxista(taxista.id, desbloquear, eliminar)
+      );
+
+      const eliminar = document.createElement("button");
+      eliminar.type = "button";
+      eliminar.className = "btn-peligro";
+      eliminar.textContent = "Eliminar Permanentemente";
+      eliminar.addEventListener("click", () =>
+        eliminarTaxistaPermanente(taxista, desbloquear, eliminar)
+      );
+
+      acciones.appendChild(desbloquear);
+      acciones.appendChild(eliminar);
+      item.appendChild(info);
+      item.appendChild(acciones);
+      return item;
+    }
+
+    async function desbloquearTaxista(taxistaId, ...botones) {
+      errorTaxistasBloqueados.textContent = "";
+      botones.forEach((boton) => { boton.disabled = true; });
+      try {
+        const respuesta = await apiFetch(`/api/taxistas/${taxistaId}/desbloquear`, {
+          method: "POST"
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalConfiguracion();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        await cargarTaxistasBloqueados();
+        cargarPanel(duenoPanelActual());
+      } catch (error) {
+        errorTaxistasBloqueados.textContent = error.message;
+        botones.forEach((boton) => { boton.disabled = false; });
+      }
+    }
+
+    function eliminarTaxistaPermanente(taxista, ...botones) {
+      mostrarModal(
+        "Eliminar Taxista",
+        `¿Eliminar permanentemente a ${taxista.nombre || "este taxista"}? Se borrarán sus pagos, exoneraciones y solicitudes. Esta acción no se puede deshacer.`,
+        async () => {
+          errorTaxistasBloqueados.textContent = "";
+          botones.forEach((boton) => { boton.disabled = true; });
+          try {
+            const respuesta = await apiFetch(`/api/taxistas/${taxista.id}`, {
+              method: "DELETE"
+            });
+            const datos = await respuesta.json().catch(() => ({}));
+            if (esErrorDeSesion(respuesta)) {
+              cerrarModalConfiguracion();
+              mostrarErrorSesion(datos);
+              return;
+            }
+            if (!respuesta.ok) {
+              throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+            }
+            await cargarTaxistasBloqueados();
+            cargarPanel(duenoPanelActual());
+          } catch (error) {
+            errorTaxistasBloqueados.textContent = error.message;
+            botones.forEach((boton) => { boton.disabled = false; });
+          }
+        },
+        { textoConfirmar: "Eliminar Permanentemente" }
+      );
+    }
+
+    function abrirModalEliminarFlota(dueno) {
+      if (!dueno || dueno.id === null || dueno.id === undefined) {
+        return;
+      }
+      duenoIdAEliminar = dueno.id;
+      nombreFlotaAEliminar = String(dueno.nombre || "").trim();
+      errorEliminarFlota.textContent = "";
+      formEliminarFlota.reset();
+      eliminarFlotaNombre.textContent = nombreFlotaAEliminar
+        ? `Flota: ${nombreFlotaAEliminar}`
+        : "Escriba el nombre de la flota para confirmar.";
+      modalEliminarFlota.classList.add("abierto");
+      modalEliminarFlota.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => eliminarFlotaConfirmacion.focus(), 50);
+    }
+
+    function cerrarModalEliminarFlota() {
+      modalEliminarFlota.classList.remove("abierto");
+      modalEliminarFlota.setAttribute("aria-hidden", "true");
+      errorEliminarFlota.textContent = "";
+      duenoIdAEliminar = null;
+      nombreFlotaAEliminar = "";
+    }
+
+    async function eliminarFlotaActual() {
+      if (!duenoIdAEliminar) {
+        errorEliminarFlota.textContent = "No se pudo determinar la flota a eliminar.";
+        return;
+      }
+      errorEliminarFlota.textContent = "";
+      btnConfirmarEliminarFlota.disabled = true;
+      try {
+        const respuesta = await apiFetch(`/api/flota/${duenoIdAEliminar}`, {
+          method: "DELETE"
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalEliminarFlota();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        cerrarModalEliminarFlota();
+        mostrarModal("Flota eliminada", datos.mensaje || "La flota fue eliminada correctamente.", null);
+        await cargarListaDuenos();
+      } catch (error) {
+        errorEliminarFlota.textContent = error.message;
+      } finally {
+        btnConfirmarEliminarFlota.disabled = false;
       }
     }
 
@@ -2352,6 +3139,194 @@
       }
     }
 
+    function actualizarBadgeExoneraciones(total) {
+      badgeExoneraciones.textContent = String(total);
+      badgeExoneraciones.classList.toggle("oculto", total <= 0);
+    }
+
+    function crearItemExoneracion(exoneracion) {
+      const item = document.createElement("div");
+      item.className = "abono-item";
+
+      const info = document.createElement("div");
+      info.className = "abono-info";
+      const titulo = document.createElement("strong");
+      titulo.textContent = `${exoneracion.taxista_nombre} (${exoneracion.taxista_placa})`;
+      const detalle = document.createElement("span");
+      detalle.textContent = `${exoneracion.fecha} · ${exoneracion.motivo}`;
+      info.appendChild(titulo);
+      info.appendChild(detalle);
+
+      const botones = document.createElement("div");
+      botones.className = "abono-botones";
+      const aprobar = document.createElement("button");
+      aprobar.type = "button";
+      aprobar.className = "btn-guardar";
+      aprobar.textContent = "Aprobar";
+      const rechazar = document.createElement("button");
+      rechazar.type = "button";
+      rechazar.className = "btn-secundario";
+      rechazar.textContent = "Rechazar";
+      aprobar.addEventListener("click", () =>
+        resolverExoneracion(exoneracion.id, "aprobar", [aprobar, rechazar])
+      );
+      rechazar.addEventListener("click", () =>
+        resolverExoneracion(exoneracion.id, "rechazar", [aprobar, rechazar])
+      );
+      botones.appendChild(aprobar);
+      botones.appendChild(rechazar);
+
+      item.appendChild(info);
+      item.appendChild(botones);
+      return item;
+    }
+
+    async function cargarExoneracionesPendientes() {
+      try {
+        const respuesta = await apiFetch("/api/exoneraciones/pendientes");
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalExoneraciones();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+
+        const exoneraciones = Array.isArray(datos.exoneraciones)
+          ? datos.exoneraciones
+          : [];
+        actualizarBadgeExoneraciones(exoneraciones.length);
+        listaExoneraciones.innerHTML = "";
+        if (exoneraciones.length === 0) {
+          const vacio = document.createElement("div");
+          vacio.className = "mensaje";
+          vacio.textContent = "No hay exoneraciones pendientes.";
+          listaExoneraciones.appendChild(vacio);
+          return;
+        }
+        exoneraciones.forEach((exoneracion) =>
+          listaExoneraciones.appendChild(crearItemExoneracion(exoneracion))
+        );
+      } catch (error) {
+        errorExoneraciones.textContent = `No se pudieron cargar las exoneraciones: ${error.message}`;
+      }
+    }
+
+    function abrirModalExoneraciones() {
+      errorExoneraciones.textContent = "";
+      listaExoneraciones.innerHTML = '<div class="mensaje">Cargando exoneraciones...</div>';
+      modalExoneraciones.classList.add("abierto");
+      modalExoneraciones.setAttribute("aria-hidden", "false");
+      cargarExoneracionesPendientes();
+    }
+
+    function cerrarModalExoneraciones() {
+      modalExoneraciones.classList.remove("abierto");
+      modalExoneraciones.setAttribute("aria-hidden", "true");
+      errorExoneraciones.textContent = "";
+    }
+
+    async function resolverExoneracion(exoneracionId, accion, botones) {
+      errorExoneraciones.textContent = "";
+      botones.forEach((boton) => { boton.disabled = true; });
+      try {
+        const respuesta = await apiFetch(`/api/exoneraciones/${exoneracionId}/${accion}`, {
+          method: "POST"
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalExoneraciones();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        await cargarExoneracionesPendientes();
+        if (accion === "aprobar") {
+          await cargarPanel(duenoPanelActual());
+        }
+      } catch (error) {
+        errorExoneraciones.textContent = error.message;
+        botones.forEach((boton) => { boton.disabled = false; });
+      }
+    }
+
+    function abrirModalExoneracion(taxistaId, nombreTaxista) {
+      const esDueno = sesion.rol === "DUENO";
+      exoneracionTaxistaId = taxistaId;
+      exoneracionTitulo.textContent = esDueno ? "Exonerar día" : "Justificar un día";
+      btnEnviarExoneracion.textContent = esDueno ? "Exonerar Día" : "Enviar solicitud";
+      exoneracionTaxista.textContent = `Taxista: ${nombreTaxista || "sin nombre"}`;
+      formExoneracion.reset();
+      exoneracionFecha.value = fechaHoy();
+      errorExoneracion.textContent = "";
+      modalExoneracion.classList.add("abierto");
+      modalExoneracion.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => exoneracionFecha.focus(), 50);
+    }
+
+    function cerrarModalExoneracion() {
+      modalExoneracion.classList.remove("abierto");
+      modalExoneracion.setAttribute("aria-hidden", "true");
+      errorExoneracion.textContent = "";
+      exoneracionTaxistaId = null;
+    }
+
+    async function enviarExoneracion(evento) {
+      evento.preventDefault();
+      errorExoneracion.textContent = "";
+      const motivo = exoneracionMotivo.value.trim();
+      if (!exoneracionFecha.value) {
+        errorExoneracion.textContent = "Seleccione la fecha a justificar.";
+        return;
+      }
+      if (!motivo) {
+        errorExoneracion.textContent = "Escriba el motivo de la exoneración.";
+        return;
+      }
+
+      btnEnviarExoneracion.disabled = true;
+      try {
+        const respuesta = await apiFetch("/api/exoneraciones", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            taxista_id: exoneracionTaxistaId,
+            fecha: exoneracionFecha.value,
+            motivo
+          })
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (esErrorDeSesion(respuesta)) {
+          cerrarModalExoneracion();
+          mostrarErrorSesion(datos);
+          return;
+        }
+        if (!respuesta.ok) {
+          throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
+        }
+        const esDueno = sesion.rol === "DUENO";
+        cerrarModalExoneracion();
+        mostrarModal(
+          esDueno ? "Día exonerado" : "Exoneración solicitada",
+          datos.mensaje || (esDueno
+            ? "El día fue exonerado correctamente."
+            : "La solicitud quedó pendiente de aprobación."),
+          null
+        );
+        if (esDueno) {
+          await cargarPanel(duenoPanelActual());
+        }
+      } catch (error) {
+        errorExoneracion.textContent = error.message;
+      } finally {
+        btnEnviarExoneracion.disabled = false;
+      }
+    }
+
     function abrirModalDueno() {
       errorDueno.textContent = "";
       formDueno.reset();
@@ -2480,29 +3455,73 @@
       );
     }
 
+    // Se invoca si el modal se cierra sin pulsar sus botones (clic fuera, Esc, cierre de sesión).
+    let alDescartarModal = null;
+
     function cerrarModalPersonalizado() {
+      const alDescartar = alDescartarModal;
+      alDescartarModal = null;
       modalOverlay.classList.add("modal-oculto");
       modalOverlay.setAttribute("aria-hidden", "true");
       modalConfirmar.onclick = null;
+      modalCancelar.onclick = null;
+      if (alDescartar) {
+        alDescartar();
+      }
     }
 
-    function mostrarModal(titulo, mensaje, callbackConfirmar) {
+    // opciones: { textoConfirmar, textoCancelar, alCancelar, alDescartar }
+    function mostrarModal(titulo, mensaje, callbackConfirmar, opciones = {}) {
       modalTitulo.textContent = titulo || "";
       modalMensaje.textContent = mensaje || "";
 
       const esConfirmacion = typeof callbackConfirmar === "function";
       modalCancelar.classList.toggle("oculto", !esConfirmacion);
-      modalConfirmar.textContent = esConfirmacion ? "Confirmar" : "Aceptar";
+      modalConfirmar.textContent = opciones.textoConfirmar || (esConfirmacion ? "Confirmar" : "Aceptar");
+      modalCancelar.textContent = opciones.textoCancelar || "Cancelar";
+      alDescartarModal = opciones.alDescartar || null;
       modalConfirmar.onclick = () => {
+        alDescartarModal = null;
         cerrarModalPersonalizado();
         if (esConfirmacion) {
           callbackConfirmar();
+        }
+      };
+      modalCancelar.onclick = () => {
+        alDescartarModal = null;
+        cerrarModalPersonalizado();
+        if (opciones.alCancelar) {
+          opciones.alCancelar();
         }
       };
 
       modalOverlay.classList.remove("modal-oculto");
       modalOverlay.setAttribute("aria-hidden", "false");
       window.setTimeout(() => modalConfirmar.focus(), 50);
+    }
+
+    function horaActualHHMM() {
+      const ahora = new Date();
+      const horas = String(ahora.getHours()).padStart(2, "0");
+      const minutos = String(ahora.getMinutes()).padStart(2, "0");
+      return `${horas}:${minutos}`;
+    }
+
+    // Resuelve true (debe pagar), false (hay acuerdo) o null si se descarta.
+    function preguntarPagaDiaActual() {
+      return new Promise((resolver) => {
+        mostrarModal(
+          "Hora tope superada",
+          "La hora tope ya pasó. ¿Hay un acuerdo con el dueño para que no pague la cuota de hoy?",
+          () => resolver(false),
+          {
+            textoConfirmar: "Sí, hay acuerdo",
+            textoCancelar: "No, debe pagar",
+            alCancelar: () => resolver(true),
+            alDescartar: () => resolver(null)
+          }
+        );
+      });
     }
 
     function registrarPago(taxistaId, fechaCuota, monto) {
@@ -2564,7 +3583,6 @@
     document.getElementById("btnCancelar").addEventListener("click", cerrarModal);
     document.querySelector("[data-cerrar='modal']").addEventListener("click", cerrarModal);
 
-    modalCancelar.addEventListener("click", cerrarModalPersonalizado);
     modalOverlay.addEventListener("click", (evento) => {
       if (evento.target === modalOverlay) {
         cerrarModalPersonalizado();
@@ -2581,17 +3599,58 @@
 
     btnConfiguracion.addEventListener("click", abrirModalConfiguracion);
     btnAprobaciones.addEventListener("click", abrirModalAprobaciones);
+    btnExoneraciones.addEventListener("click", abrirModalExoneraciones);
+    formExoneracion.addEventListener("submit", enviarExoneracion);
+    document.getElementById("btnCerrarExoneracion").addEventListener("click", cerrarModalExoneracion);
+    document.getElementById("btnCancelarExoneracion").addEventListener("click", cerrarModalExoneracion);
+    document.querySelector("[data-cerrar='modalExoneracion']").addEventListener("click", cerrarModalExoneracion);
+    document.getElementById("btnCerrarExoneraciones").addEventListener("click", cerrarModalExoneraciones);
+    document.querySelector("[data-cerrar='modalExoneraciones']").addEventListener("click", cerrarModalExoneraciones);
     formAbono.addEventListener("submit", enviarAbono);
     document.getElementById("btnCerrarAbono").addEventListener("click", cerrarModalAbono);
     document.getElementById("btnCancelarAbono").addEventListener("click", cerrarModalAbono);
     document.querySelector("[data-cerrar='modalAbono']").addEventListener("click", cerrarModalAbono);
     document.getElementById("btnCerrarAprobaciones").addEventListener("click", cerrarModalAprobaciones);
+    btnBloquearTaxista.addEventListener("click", () => {
+      const taxista = taxistaPerfilActual;
+      if (!taxista) {
+        return;
+      }
+      const taxistaId = taxista.taxista_id || taxista.id;
+      if (!taxistaId) {
+        return;
+      }
+      mostrarModal(
+        "Bloquear Taxista",
+        `¿Desea bloquear a ${taxista.nombre || "este taxista"}? Dejará de aparecer en el panel.`,
+        () => bloquearTaxista(taxistaId),
+        { textoConfirmar: "Bloquear" }
+      );
+    });
     document.getElementById("btnCerrarPerfil").addEventListener("click", cerrarModalPerfil);
     document.getElementById("btnCerrarPerfilAbajo").addEventListener("click", cerrarModalPerfil);
     document.querySelector("[data-cerrar='modalPerfil']").addEventListener("click", cerrarModalPerfil);
     document.querySelector("[data-cerrar='modalAprobaciones']").addEventListener("click", cerrarModalAprobaciones);
     document.getElementById("btnCerrarConfiguracion").addEventListener("click", cerrarModalConfiguracion);
     document.querySelector("[data-cerrar='modalConfiguracion']").addEventListener("click", cerrarModalConfiguracion);
+    tabAjustesGeneral.addEventListener("click", () => mostrarTabAjustes("general"));
+    tabTaxistasBloqueados.addEventListener("click", () => mostrarTabAjustes("bloqueados"));
+    document.getElementById("btnCerrarEliminarFlota").addEventListener("click", cerrarModalEliminarFlota);
+    document.getElementById("btnCancelarEliminarFlota").addEventListener("click", cerrarModalEliminarFlota);
+    document.querySelector("[data-cerrar='modalEliminarFlota']").addEventListener("click", cerrarModalEliminarFlota);
+    formEliminarFlota.addEventListener("submit", (evento) => {
+      evento.preventDefault();
+      if (!duenoIdAEliminar || !nombreFlotaAEliminar) {
+        errorEliminarFlota.textContent = "No se pudo determinar la flota a eliminar.";
+        return;
+      }
+      if (eliminarFlotaConfirmacion.value.trim() !== nombreFlotaAEliminar) {
+        errorEliminarFlota.textContent = "El nombre de la flota no coincide.";
+        return;
+      }
+      eliminarFlotaActual();
+    });
+    formOnboarding.addEventListener("submit", guardarOnboarding);
 
     formTarifa.addEventListener("submit", (evento) => {
       evento.preventDefault();
@@ -2725,15 +3784,7 @@
           throw new Error(datos.error || `Error del servidor: ${respuesta.status}`);
         }
 
-        sesion.rol = datos.rol || "";
-        sesion.duenoId = datos.dueno_id != null ? String(datos.dueno_id) : "";
-        sesion.usuarioId = datos.id != null ? String(datos.id) : "";
-        sesion.token = datos.token || "";
-
-        sessionStorage.setItem("rol", sesion.rol);
-        sessionStorage.setItem("dueno_id", sesion.duenoId);
-        sessionStorage.setItem("usuario_id", sesion.usuarioId);
-        sessionStorage.setItem("token", sesion.token);
+        establecerSesion(datos);
 
         formLogin.reset();
         mostrarPanel();
@@ -2759,10 +3810,16 @@
         cerrarModalPerfil();
       } else if (modalConfiguracion.classList.contains("abierto")) {
         cerrarModalConfiguracion();
+      } else if (modalEliminarFlota.classList.contains("abierto")) {
+        cerrarModalEliminarFlota();
       } else if (modalAbono.classList.contains("abierto")) {
         cerrarModalAbono();
       } else if (modalAprobaciones.classList.contains("abierto")) {
         cerrarModalAprobaciones();
+      } else if (modalExoneracion.classList.contains("abierto")) {
+        cerrarModalExoneracion();
+      } else if (modalExoneraciones.classList.contains("abierto")) {
+        cerrarModalExoneraciones();
       } else if (modalInvitacion.classList.contains("abierto")) {
         cerrarModalInvitacion();
       } else if (modalDueno.classList.contains("abierto")) {
@@ -2776,6 +3833,19 @@
     formulario.elements.cedula.addEventListener("input", (evento) => {
       formulario.elements.numero_licencia.value = evento.target.value.trim();
     });
+
+    function convertirAMayusculas(evento) {
+      const input = evento.target;
+      const inicio = input.selectionStart;
+      const fin = input.selectionEnd;
+      input.value = input.value.toUpperCase();
+      if (inicio !== null && fin !== null) {
+        input.setSelectionRange(inicio, fin);
+      }
+    }
+
+    formulario.elements.placa.addEventListener("input", convertirAMayusculas);
+    formulario.elements.cupo.addEventListener("input", convertirAMayusculas);
 
     // Devuelve "+507 NNNN-NNNN", "" si está vacío, o null si no son 8 dígitos.
     function normalizarTelefonoPanama(valor) {
@@ -2826,6 +3896,16 @@
       if (faltantes.some((valor) => !valor)) {
         errorForm.textContent = "Complete todos los campos obligatorios.";
         return;
+      }
+
+      // Antes de la hora tope el taxista paga hoy; después, se pregunta al usuario.
+      datos.paga_dia_actual = true;
+      if (horaActualHHMM() > horaTopeActual) {
+        const respuestaPaga = await preguntarPagaDiaActual();
+        if (respuestaPaga === null) {
+          return;
+        }
+        datos.paga_dia_actual = respuestaPaga;
       }
 
       btnGuardar.disabled = true;
@@ -2880,6 +3960,10 @@
         pantallaRegistro.classList.remove("oculto");
 
         registroNombre.value = datos.nombre || "";
+        // El nombre real solo se pide en el registro inicial; en la recuperación ya existe.
+        registroNombreReal.value = "";
+        registroNombreReal.required = !esRecuperacion;
+        registroCampoNombreReal.classList.toggle("oculto", esRecuperacion);
         registroTelefono.value = datos.telefono || "";
         registroUsuario.value = esRecuperacion ? datos.usuario || "" : "";
         registroUsuario.readOnly = esRecuperacion;
@@ -2892,7 +3976,7 @@
           ? `Recuperación de acceso para ${datos.nombre || "su flota"}. Defina una nueva contraseña y confirme su WhatsApp.`
           : `Complete el registro de ${datos.nombre || "su flota"}. El WhatsApp es obligatorio para el soporte.`;
         window.setTimeout(() => {
-          (esRecuperacion ? registroContrasena : registroUsuario).focus();
+          (esRecuperacion ? registroContrasena : registroNombreReal).focus();
         }, 50);
       } catch (error) {
         history.replaceState({}, "", window.location.pathname);
@@ -2909,9 +3993,15 @@
         return;
       }
 
+      const esRecuperacion = invitacionActual.tipo === "RECUPERACION";
+      const nombreReal = registroNombreReal.value.trim();
       const nombreUsuario = registroUsuario.value.trim();
       const telefono = registroTelefono.value.trim();
       const contrasena = registroContrasena.value;
+      if (!esRecuperacion && !nombreReal) {
+        registroError.textContent = "El nombre y apellido son obligatorios.";
+        return;
+      }
       if (!nombreUsuario || !telefono || !contrasena) {
         registroError.textContent = "Usuario, WhatsApp y contraseña son obligatorios.";
         return;
@@ -2925,6 +4015,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             token: invitacionActual.token,
+            nombre: nombreReal,
             nombre_usuario: nombreUsuario,
             telefono,
             contrasena
@@ -2937,14 +4028,40 @@
 
         const usuarioCreado = datos.nombre_usuario || nombreUsuario;
         history.replaceState({}, "", window.location.pathname);
-        mostrarLogin();
-        loginUsuario.value = usuarioCreado;
-        loginContrasena.value = "";
-        mostrarModal(
-          "Cuenta lista",
-          "La cuenta quedó registrada. Ya puede iniciar sesión con su usuario y contraseña.",
-          null
-        );
+
+        if (esRecuperacion) {
+          mostrarLogin();
+          loginUsuario.value = usuarioCreado;
+          loginContrasena.value = "";
+          mostrarModal(
+            "Cuenta actualizada",
+            "La contraseña quedó actualizada. Ya puede iniciar sesión.",
+            null
+          );
+          return;
+        }
+
+        const respuestaLogin = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: usuarioCreado, contrasena })
+        });
+        const datosLogin = await respuestaLogin.json().catch(() => ({}));
+        if (!respuestaLogin.ok) {
+          throw new Error(
+            datosLogin.error ||
+              "La cuenta se creó, pero no se pudo iniciar sesión. Intente ingresar manualmente."
+          );
+        }
+
+        establecerSesion(datosLogin);
+        pantallaLogin.classList.add("oculto");
+        pantallaRegistro.classList.add("oculto");
+        abrirModalOnboarding({
+          nombre: invitacionActual.nombre || nombreReal,
+          whatsapp: telefono
+        });
+        invitacionActual = null;
       } catch (error) {
         registroError.textContent = error.message;
       } finally {
@@ -2987,12 +4104,19 @@
         sessionStorage.setItem("rol", sesion.rol);
         sessionStorage.setItem("dueno_id", sesion.duenoId);
         sessionStorage.setItem("usuario_id", sesion.usuarioId);
+        guardarIdentidad(datos);
         mostrarPanel();
       } catch (error) {
         limpiarSesion();
         mostrarLogin();
       }
     }
+
+    // La pantalla de carga se oculta con fade a los 4 s y deja ver el login (o el panel si hay sesión).
+    window.setTimeout(() => {
+      splashScreen.classList.add("splash-oculto");
+      window.setTimeout(() => splashScreen.remove(), 700);
+    }, 4000);
 
     iniciarApp();
   </script>

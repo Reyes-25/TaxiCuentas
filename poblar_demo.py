@@ -8,6 +8,7 @@ TABLAS_A_LIMPIAR = [
     "Sesiones",
     "Invitaciones",
     "SolicitudesAbono",
+    "Exoneraciones",
     "SolicitudesDomingo",
     "Pagos",
     "HistorialCuotas",
@@ -76,11 +77,11 @@ def _generar_taxistas(nombres, direcciones, prefijo_cedula, prefijo_placa, prefi
     return taxistas
 
 
-def _insertar_usuario(conn, usuario_id, dueno_id, nombre, contrasena, rol):
+def _insertar_usuario(conn, usuario_id, dueno_id, nombre_usuario, contrasena, rol, nombre=None):
     conn.execute(
-        "INSERT INTO Usuarios (id, dueno_id, nombre_usuario, contrasena_hash, rol) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (usuario_id, dueno_id, nombre, hashear_contrasena(contrasena), rol),
+        "INSERT INTO Usuarios (id, dueno_id, nombre_usuario, nombre, contrasena_hash, rol) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (usuario_id, dueno_id, nombre_usuario, nombre, hashear_contrasena(contrasena), rol),
     )
 
 
@@ -103,14 +104,16 @@ def _insertar_taxista(conn, dueno_id, taxista, fecha_ingreso):
 
 
 def _crear_flota(conn, dueno_id, nombre, telefono, cuota, lunes, usuarios, taxistas):
-    """usuarios = (id_dueno, nombre_dueno, id_cobrador, nombre_cobrador)."""
-    id_dueno, nombre_dueno, id_cobrador, nombre_cobrador = usuarios
+    """usuarios = ((id_dueno, usuario, nombre_real), (id_cobrador, usuario, nombre_real))."""
+    (id_dueno, usuario_dueno, nombre_dueno), (id_cobrador, usuario_cobrador, nombre_cobrador) = usuarios
     conn.execute(
         "INSERT INTO Duenos (id, nombre, telefono) VALUES (?, ?, ?)",
         (dueno_id, nombre, telefono),
     )
-    _insertar_usuario(conn, id_dueno, dueno_id, nombre_dueno, "123", "DUENO")
-    _insertar_usuario(conn, id_cobrador, dueno_id, nombre_cobrador, "123", "COBRADOR")
+    _insertar_usuario(conn, id_dueno, dueno_id, usuario_dueno, "123", "DUENO", nombre_dueno)
+    _insertar_usuario(
+        conn, id_cobrador, dueno_id, usuario_cobrador, "123", "COBRADOR", nombre_cobrador
+    )
     conn.execute(
         "INSERT INTO HistorialCuotas (dueno_id, monto, vigente_desde, modificado_por) "
         "VALUES (?, ?, ?, ?)",
@@ -137,14 +140,16 @@ def poblar():
         hoy = date.today()
         lunes = hoy - timedelta(days=hoy.weekday())
 
-        _insertar_usuario(conn, 1, None, "admin", "admin123", "SUPER_ADMIN")
+        _insertar_usuario(
+            conn, 1, None, "admin", "admin123", "SUPER_ADMIN", "Administrador General"
+        )
 
         taxistas_1 = [ROGELIO] + _generar_taxistas(
             NOMBRES_FLOTA_1, DIRECCIONES_FLOTA_1, "8", "T", "8T", 700
         )
         ids_1 = _crear_flota(
             conn, 1, "Flota Panamá", "50761111111", 6.0, lunes,
-            (2, "dueno", 3, "cobrador"), taxistas_1,
+            ((2, "dueno", "Amir Reyes"), (3, "cobrador", "Carlos Gómez")), taxistas_1,
         )
 
         taxistas_2 = _generar_taxistas(
@@ -152,7 +157,7 @@ def poblar():
         )
         ids_2 = _crear_flota(
             conn, 2, "Flota Colón", "50762222222", 10.0, lunes,
-            (4, "dueno2", 5, "cobrador2"), taxistas_2,
+            ((4, "dueno2", "Ernesto Vargas"), (5, "cobrador2", "Diana Solís")), taxistas_2,
         )
 
         rogelio_id = ids_1[0]
