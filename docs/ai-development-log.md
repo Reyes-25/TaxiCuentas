@@ -164,3 +164,15 @@
     *   **Tarea:** Implementación de validaciones de la normativa ATTT (cédula panameña, formato de placa T-XXXX, cupo 8T-XXXX, año y tipo de licencia). Creación del modal de "Perfil del Taxista" para consultar datos legales, mejora del formulario con UX de teléfono (+507) y actualización del endpoint del panel para incluir todos los campos.
     *   **Evidencia:** 25 pruebas unitarias pasando en verde. Dos flotas pobladas (Panamá y Colón) con 20 taxistas. Formulario funcional con validaciones en tiempo real.
     *   **Commit:** `[COPILOT] Fase 4: Registro robusto de taxistas (ATTT), Perfil Legal y UX de Teléfono`
+
+    ### Fase 22: Onboarding, Exoneraciones y Gestión Avanzada (Fase 5)
+*   **Agente:** OpenCode (Terminal) - *Relevo por agotamiento de créditos de Copilot.*
+    *   **Tarea:** Implementación de las mejoras finales del sistema:
+        1. **Onboarding:** Modal de configuración inicial tras el registro (Tarifa, Hora Tope, WhatsApp).
+        2. **Normalización:** Placas y cupos en MAYÚSCULAS automáticas.
+        3. **Lógica de Acuerdos:** Registro tardío con exoneración automática para el día de hoy.
+        4. **Visualización:** Diferenciación de LEDs (Gris oscuro = futuro, Gris rayado = exonerado, Gris azulado = acuerdo de ingreso).
+        5. **Administración:** Panel de taxistas bloqueados, eliminación permanente de taxistas y eliminación de flota (exclusivo del Super Admin).
+    *   **Evidencia:** 34 pruebas unitarias pasando en verde. Sistema completo, robusto y con jerarquía de roles.
+    *   **Commit:** `[OPENCODE] Fase 5: Onboarding, Exoneraciones, Bloqueos y Gestión Avanzada (34 tests)`
+    
