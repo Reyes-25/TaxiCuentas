@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS Usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     dueno_id INTEGER,
     nombre_usuario TEXT NOT NULL UNIQUE,
+    nombre TEXT NOT NULL,
     contrasena_hash TEXT NOT NULL,
     rol TEXT NOT NULL CHECK (rol IN ('SUPER_ADMIN', 'DUENO', 'COBRADOR')),
     activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
@@ -99,6 +100,18 @@ CREATE TABLE IF NOT EXISTS SolicitudesAbono (
     FOREIGN KEY (taxista_id) REFERENCES Taxistas(id),
     FOREIGN KEY (cobrador_id) REFERENCES Usuarios(id),
     FOREIGN KEY (aprobado_por) REFERENCES Usuarios(id)
+);
+
+CREATE TABLE IF NOT EXISTS Exoneraciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    taxista_id INTEGER NOT NULL,
+    fecha TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    aprobado_por INTEGER,
+    fecha_aprobacion TEXT,
+    FOREIGN KEY (taxista_id) REFERENCES Taxistas(id),
+    FOREIGN KEY (aprobado_por) REFERENCES Usuarios(id),
+    UNIQUE(taxista_id, fecha)
 );
 
 CREATE TABLE IF NOT EXISTS Sesiones (

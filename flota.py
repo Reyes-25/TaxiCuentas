@@ -7,6 +7,7 @@ from db import get_connection
 from seguridad import generar_token, hash_token, hashear_contrasena
 
 EPSILON = 1e-9
+MOTIVO_ACUERDO_REGISTRO_TARDIO = "Acuerdo de registro tardío"
 
 
 def _expira_en(horas):
@@ -51,6 +52,39 @@ def _cuota_vigente(cuotas, dia):
         else:
             break
     return monto
+
+
+def _dias_exonerados(conn, taxista_id, desde, hasta):
+    """Fechas (AAAA-MM-DD) con exoneración aprobada del taxista en el rango dado."""
+    filas = conn.execute(
+        """
+        SELECT fecha
+        FROM Exoneraciones
+        WHERE taxista_id = ? AND aprobado_por IS NOT NULL AND fecha BETWEEN ? AND ?
+        """,
+        (taxista_id, desde.isoformat(), hasta.isoformat()),
+    ).fetchall()
+    return {fila["fecha"] for fila in filas}
+
+
+def _estados_exoneracion(conn, taxista_id, desde, hasta):
+    """Mapea cada día aprobado al estado visual que le corresponde."""
+    filas = conn.execute(
+        """
+        SELECT fecha, motivo
+        FROM Exoneraciones
+        WHERE taxista_id = ? AND aprobado_por IS NOT NULL AND fecha BETWEEN ? AND ?
+        """,
+        (taxista_id, desde.isoformat(), hasta.isoformat()),
+    ).fetchall()
+    return {
+        fila["fecha"]: (
+            "acuerdo_ingreso"
+            if str(fila["motivo"] or "").strip() == MOTIVO_ACUERDO_REGISTRO_TARDIO
+            else "exonerado"
+        )
+        for fila in filas
+    }
 
 
 def registrar_pago(
@@ -118,6 +152,7 @@ def registrar_pago(
         (taxista_id, inicio.isoformat(), fin.isoformat()),
     ).fetchall()
     pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+    exonerados = _dias_exonerados(conn, taxista_id, inicio, fin)
 
     cuota_click = _cuota_vigente(cuotas, fecha)
     pagado_click = pagos_por_dia.get(fecha_texto, 0.0)
@@ -133,7 +168,7 @@ def registrar_pago(
     pendientes = {}
     dia = inicio
     while dia <= fin:
-        if dia.weekday() <= 5:
+        if dia.weekday() <= 5 and dia.isoformat() not in exonerados:
             cuota = _cuota_vigente(cuotas, dia)
             pagado = pagos_por_dia.get(dia.isoformat(), 0.0)
             pendiente = cuota - pagado
@@ -189,12 +224,20 @@ def registrar_taxista(
     conn, usuario_id, nombre, placa, telefono_whatsapp, dueno_id=None,
     cedula=None, numero_licencia=None, tipo_licencia=None,
     vencimiento_licencia=None, marca_modelo=None, anio=None, cupo=None,
-    direccion=None,
+    direccion=None, paga_dia_actual=None,
 ):
-    """Registra un taxista activo en la flota del usuario indicado."""
+    """Registra un taxista activo en la flota del usuario indicado.
+
+    Con `paga_dia_actual=True` el taxista debe la cuota de hoy. Con
+    `paga_dia_actual=False` se registra hoy y se exonera el día por acuerdo
+    de registro tardío. Sin valor explícito, su ingreso queda para mañana.
+    """
+    placa = str(placa).strip().upper() if placa else ""
+    cupo = str(cupo).strip().upper() if cupo else ""
+
     if not nombre or not str(nombre).strip():
         raise ValueError("El nombre del taxista es obligatorio.")
-    if not placa or not str(placa).strip():
+    if not placa:
         raise ValueError("La placa del taxista es obligatoria.")
 
     obligatorios = {
@@ -247,9 +290,13 @@ def registrar_taxista(
             raise ValueError("Permiso denegado: el usuario no pertenece a una flota.")
         dueno_destino = usuario["dueno_id"]
 
-    fecha_ingreso = datetime.now().strftime("%Y-%m-%d")
+    fecha_ingreso = datetime.now().date()
+    crear_exoneracion_tardia = paga_dia_actual is not None and not paga_dia_actual
+    if paga_dia_actual is None:
+        fecha_ingreso += timedelta(days=1)
+    fecha_ingreso_texto = fecha_ingreso.strftime("%Y-%m-%d")
     try:
-        conn.execute(
+        cursor = conn.execute(
             """
             INSERT INTO Taxistas (
                 dueno_id, nombre, placa, telefono_whatsapp, fecha_ingreso, activo,
@@ -261,19 +308,34 @@ def registrar_taxista(
             (
                 dueno_destino,
                 str(nombre).strip(),
-                str(placa).strip(),
+                placa,
                 str(telefono_whatsapp).strip() if telefono_whatsapp else None,
-                fecha_ingreso,
+                fecha_ingreso_texto,
                 str(cedula).strip(),
                 str(numero_licencia).strip(),
                 str(tipo_licencia).strip(),
                 vencimiento_licencia,
                 str(marca_modelo).strip(),
                 anio,
-                str(cupo).strip(),
+                cupo,
                 direccion,
             ),
         )
+        if crear_exoneracion_tardia:
+            conn.execute(
+                """
+                INSERT INTO Exoneraciones
+                    (taxista_id, fecha, motivo, aprobado_por, fecha_aprobacion)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    cursor.lastrowid,
+                    fecha_ingreso_texto,
+                    MOTIVO_ACUERDO_REGISTRO_TARDIO,
+                    usuario_id,
+                    fecha_ingreso_texto,
+                ),
+            )
         conn.commit()
     except sqlite3.IntegrityError as exc:
         conn.rollback()
@@ -318,10 +380,17 @@ def calcular_deuda(conn, taxista_id, fecha_actual):
         (taxista_id, inicio.isoformat(), fin.isoformat()),
     ).fetchall()
     pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+    exonerados = _dias_exonerados(conn, taxista_id, inicio, fin)
 
     total_deuda = 0.0
     dia = inicio
     while dia <= fin:
+        if dia < inicio:
+            dia += timedelta(days=1)
+            continue
+        if dia.isoformat() in exonerados:
+            dia += timedelta(days=1)
+            continue
         if dia.weekday() <= 5:
             cuota = _cuota_vigente(cuotas, dia)
             pagado = pagos_por_dia.get(dia.isoformat(), 0.0)
@@ -546,12 +615,16 @@ def obtener_invitacion(conn, token):
 
 
 def registrar_desde_invitacion(
-    conn, token, nombre_usuario, contrasena, telefono=None
+    conn, token, nombre_usuario, contrasena, telefono=None, nombre=None
 ):
     """Completa el registro inicial o la recuperación de un dueño."""
     invitacion = obtener_invitacion(conn, token)
     if invitacion is None:
         raise ValueError("El enlace no es válido o ya expiró.")
+
+    nombre = str(nombre or "").strip() or None
+    if nombre is not None and len(nombre) > 80:
+        raise ValueError("El nombre no puede superar los 80 caracteres.")
 
     nombre_usuario = str(nombre_usuario or "").strip()
     if len(nombre_usuario) < 3 or len(nombre_usuario) > 40:
@@ -591,12 +664,13 @@ def registrar_desde_invitacion(
         cursor = conn.execute(
             """
             INSERT INTO Usuarios
-                (dueno_id, nombre_usuario, contrasena_hash, rol, activo)
-            VALUES (?, ?, ?, 'DUENO', 1)
+                (dueno_id, nombre_usuario, nombre, contrasena_hash, rol, activo)
+            VALUES (?, ?, ?, ?, 'DUENO', 1)
             """,
             (
                 invitacion["dueno_id"],
                 nombre_usuario,
+                nombre,
                 hashear_contrasena(contrasena),
             ),
         )
@@ -624,10 +698,11 @@ def registrar_desde_invitacion(
         conn.execute(
             """
             UPDATE Usuarios
-            SET contrasena_hash = ?, nombre_usuario = ?, activo = 1
+            SET contrasena_hash = ?, nombre_usuario = ?, activo = 1,
+                nombre = COALESCE(?, nombre)
             WHERE id = ?
             """,
-            (hashear_contrasena(contrasena), nombre_usuario, usuario_id),
+            (hashear_contrasena(contrasena), nombre_usuario, nombre, usuario_id),
         )
         conn.execute("DELETE FROM Sesiones WHERE usuario_id = ?", (usuario_id,))
 
@@ -650,6 +725,7 @@ def registrar_desde_invitacion(
         "usuario_id": usuario_id,
         "dueno_id": invitacion["dueno_id"],
         "nombre_usuario": nombre_usuario,
+        "nombre": nombre,
         "rol": "DUENO",
     }
 
@@ -692,6 +768,191 @@ def obtener_telefono_soporte(conn):
     return fila["valor"] if fila else ""
 
 
+def obtener_taxistas_bloqueados(conn, dueno_id):
+    """Lista los taxistas inactivos de la flota indicada."""
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    filas = conn.execute(
+        """
+        SELECT id, nombre, placa, cupo, telefono_whatsapp, fecha_ingreso
+        FROM Taxistas
+        WHERE dueno_id = ? AND activo = 0
+        ORDER BY nombre, id
+        """,
+        (dueno_id,),
+    ).fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def bloquear_taxista(conn, dueno_id, taxista_id):
+    """Desactiva un taxista que pertenece a la flota indicada."""
+    try:
+        dueno_id = int(dueno_id)
+        taxista_id = int(taxista_id)
+    except (TypeError, ValueError):
+        raise ValueError("El taxista indicado no es válido.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    cursor = conn.execute(
+        "UPDATE Taxistas SET activo = 0 WHERE id = ? AND dueno_id = ?",
+        (taxista_id, dueno_id),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        raise ValueError("Taxista no encontrado en su flota.")
+    conn.commit()
+    return True
+
+
+def desbloquear_taxista(conn, dueno_id, taxista_id):
+    """Reactiva un taxista bloqueado que pertenece a la flota indicada."""
+    try:
+        dueno_id = int(dueno_id)
+        taxista_id = int(taxista_id)
+    except (TypeError, ValueError):
+        raise ValueError("El taxista indicado no es válido.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    cursor = conn.execute(
+        "UPDATE Taxistas SET activo = 1 WHERE id = ? AND dueno_id = ?",
+        (taxista_id, dueno_id),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        raise ValueError("Taxista no encontrado en su flota.")
+    conn.commit()
+    return True
+
+
+def eliminar_taxista_permanente(conn, dueno_id, taxista_id):
+    """Elimina un taxista bloqueado y todos sus registros relacionados."""
+    try:
+        dueno_id = int(dueno_id)
+        taxista_id = int(taxista_id)
+    except (TypeError, ValueError):
+        raise ValueError("El taxista indicado no es válido.")
+
+    taxista = conn.execute(
+        "SELECT id, activo FROM Taxistas WHERE id = ? AND dueno_id = ?",
+        (taxista_id, dueno_id),
+    ).fetchone()
+    if taxista is None:
+        raise ValueError("Taxista no encontrado en su flota.")
+    if taxista["activo"] != 0:
+        raise ValueError(
+            "Solo se puede eliminar permanentemente un taxista bloqueado."
+        )
+
+    try:
+        conn.execute("DELETE FROM Pagos WHERE taxista_id = ?", (taxista_id,))
+        conn.execute(
+            "DELETE FROM SolicitudesDomingo WHERE taxista_id = ?", (taxista_id,)
+        )
+        conn.execute(
+            "DELETE FROM SolicitudesAbono WHERE taxista_id = ?", (taxista_id,)
+        )
+        conn.execute(
+            "DELETE FROM Exoneraciones WHERE taxista_id = ?", (taxista_id,)
+        )
+        cursor = conn.execute(
+            "DELETE FROM Taxistas WHERE id = ? AND dueno_id = ? AND activo = 0",
+            (taxista_id, dueno_id),
+        )
+        if cursor.rowcount != 1:
+            conn.rollback()
+            raise ValueError("Taxista no encontrado en su flota.")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return True
+
+
+def eliminar_flota(conn, dueno_id):
+    """Elimina permanentemente una flota y todos sus datos relacionados."""
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    try:
+        conn.execute(
+            """
+            DELETE FROM Pagos
+            WHERE taxista_id IN (SELECT id FROM Taxistas WHERE dueno_id = ?)
+               OR registrado_por IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id, dueno_id),
+        )
+        conn.execute(
+            """
+            DELETE FROM SolicitudesDomingo
+            WHERE taxista_id IN (SELECT id FROM Taxistas WHERE dueno_id = ?)
+               OR resuelta_por IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id, dueno_id),
+        )
+        conn.execute(
+            """
+            DELETE FROM SolicitudesAbono
+            WHERE taxista_id IN (SELECT id FROM Taxistas WHERE dueno_id = ?)
+               OR cobrador_id IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+               OR aprobado_por IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id, dueno_id, dueno_id),
+        )
+        conn.execute(
+            """
+            DELETE FROM Exoneraciones
+            WHERE taxista_id IN (SELECT id FROM Taxistas WHERE dueno_id = ?)
+               OR aprobado_por IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id, dueno_id),
+        )
+        conn.execute(
+            """
+            DELETE FROM HistorialCuotas
+            WHERE dueno_id = ?
+               OR modificado_por IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id, dueno_id),
+        )
+        conn.execute("DELETE FROM Taxistas WHERE dueno_id = ?", (dueno_id,))
+        conn.execute("DELETE FROM Configuracion WHERE dueno_id = ?", (dueno_id,))
+        conn.execute(
+            """
+            DELETE FROM Sesiones
+            WHERE usuario_id IN (SELECT id FROM Usuarios WHERE dueno_id = ?)
+            """,
+            (dueno_id,),
+        )
+        conn.execute("DELETE FROM Invitaciones WHERE dueno_id = ?", (dueno_id,))
+        conn.execute("DELETE FROM Usuarios WHERE dueno_id = ?", (dueno_id,))
+        conn.execute("DELETE FROM Duenos WHERE id = ?", (dueno_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return True
+
+
 def guardar_telefono_soporte(conn, admin_id, telefono):
     _verificar_superadmin(conn, admin_id)
     telefono = _normalizar_telefono(telefono, obligatorio=True)
@@ -705,6 +966,97 @@ def guardar_telefono_soporte(conn, admin_id, telefono):
     )
     conn.commit()
     return telefono
+
+
+def configurar_flota_inicial(
+    conn, dueno_id, nombre_flota, tarifa, hora_tope, whatsapp_soporte
+):
+    """Guarda la configuración inicial de una flota recién registrada."""
+    try:
+        dueno_id = int(dueno_id)
+    except (TypeError, ValueError):
+        raise ValueError("El dueño indicado no es válido.")
+
+    nombre_flota = str(nombre_flota or "").strip()
+    if not nombre_flota:
+        raise ValueError("El nombre de la flota es obligatorio.")
+    if len(nombre_flota) > 80:
+        raise ValueError("El nombre de la flota no puede superar los 80 caracteres.")
+
+    try:
+        tarifa = float(tarifa)
+    except (TypeError, ValueError):
+        raise ValueError("La tarifa debe ser un número válido.")
+    if not math.isfinite(tarifa) or tarifa <= 0:
+        raise ValueError("La tarifa debe ser mayor a cero.")
+
+    if not isinstance(hora_tope, str):
+        raise ValueError("La hora tope debe tener formato HH:MM.")
+    try:
+        hora_tope = datetime.strptime(hora_tope, "%H:%M").strftime("%H:%M")
+    except ValueError:
+        raise ValueError("La hora tope debe tener formato HH:MM.")
+
+    whatsapp_soporte = _normalizar_telefono(whatsapp_soporte, obligatorio=True)
+
+    dueno = conn.execute("SELECT id FROM Duenos WHERE id = ?", (dueno_id,)).fetchone()
+    if dueno is None:
+        raise ValueError("Dueño no encontrado.")
+
+    usuario = conn.execute(
+        """
+        SELECT id FROM Usuarios
+        WHERE dueno_id = ? AND rol = 'DUENO' AND activo = 1
+        ORDER BY id
+        LIMIT 1
+        """,
+        (dueno_id,),
+    ).fetchone()
+    if usuario is None:
+        raise ValueError("No se encontró un usuario dueño para esta flota.")
+
+    vigente_desde = datetime.now().strftime("%Y-%m-%d")
+    try:
+        conn.execute(
+            "UPDATE Duenos SET nombre = ? WHERE id = ?",
+            (nombre_flota, dueno_id),
+        )
+        conn.execute(
+            """
+            INSERT INTO HistorialCuotas
+                (dueno_id, monto, vigente_desde, modificado_por)
+            VALUES (?, ?, ?, ?)
+            """,
+            (dueno_id, tarifa, vigente_desde, usuario["id"]),
+        )
+        conn.execute(
+            """
+            INSERT INTO Configuracion (dueno_id, hora_tope, zona_horaria)
+            VALUES (?, ?, 'America/Panama')
+            ON CONFLICT(dueno_id) DO UPDATE SET hora_tope = excluded.hora_tope
+            """,
+            (dueno_id, hora_tope),
+        )
+        conn.execute(
+            """
+            INSERT INTO ConfiguracionGlobal (clave, valor)
+            VALUES ('telefono_soporte', ?)
+            ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor
+            """,
+            (whatsapp_soporte,),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+    return {
+        "dueno_id": dueno_id,
+        "nombre_flota": nombre_flota,
+        "tarifa": tarifa,
+        "hora_tope": hora_tope,
+        "whatsapp_soporte": whatsapp_soporte,
+    }
 
 
 def cambiar_tarifa(conn, dueno_id, nueva_tarifa):
@@ -897,10 +1249,11 @@ def _primera_fecha_pendiente(conn, taxista_id, hasta):
         (taxista_id, inicio.isoformat(), hasta.isoformat()),
     ).fetchall()
     pagos_por_dia = {fila["fecha_cuota"]: fila["total"] for fila in pagos}
+    exonerados = _dias_exonerados(conn, taxista_id, inicio, hasta)
 
     dia = inicio
     while dia <= hasta:
-        if dia.weekday() <= 5:
+        if dia.weekday() <= 5 and dia.isoformat() not in exonerados:
             pagado = pagos_por_dia.get(dia.isoformat(), 0.0)
             if _cuota_vigente(cuotas, dia) - pagado > EPSILON:
                 return dia.isoformat()
@@ -1063,6 +1416,165 @@ def rechazar_abono(conn, dueno_id, solicitud_id):
     return True
 
 
+def solicitar_exoneracion(conn, taxista_id, fecha, motivo):
+    """Registra una exoneración pendiente de aprobación del dueño y devuelve su ID."""
+    fecha_texto = _parse_fecha(fecha).isoformat()
+
+    motivo = str(motivo or "").strip()
+    if not motivo:
+        raise ValueError("El motivo de la exoneración es obligatorio.")
+
+    taxista = conn.execute(
+        "SELECT id FROM Taxistas WHERE id = ?", (taxista_id,)
+    ).fetchone()
+    if taxista is None:
+        raise ValueError("Taxista no encontrado.")
+
+    try:
+        cursor = conn.execute(
+            "INSERT INTO Exoneraciones (taxista_id, fecha, motivo) VALUES (?, ?, ?)",
+            (taxista_id, fecha_texto, motivo),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as exc:
+        conn.rollback()
+        if "UNIQUE" in str(exc).upper():
+            raise ValueError(
+                "Ya existe una exoneración para ese taxista y fecha."
+            ) from exc
+        raise
+    return cursor.lastrowid
+
+
+def exonerar_dia(conn, dueno_id, taxista_id, fecha, motivo):
+    """Registra una exoneración aprobada directamente por el usuario dueño."""
+    fecha_texto = _parse_fecha(fecha).isoformat()
+
+    motivo = str(motivo or "").strip()
+    if not motivo:
+        raise ValueError("El motivo de la exoneración es obligatorio.")
+
+    dueno = conn.execute(
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ? AND activo = 1",
+        (dueno_id,),
+    ).fetchone()
+    if dueno is None or dueno["rol"] != "DUENO" or dueno["dueno_id"] is None:
+        raise ValueError("Permiso denegado: se requiere un usuario dueño activo.")
+
+    taxista = conn.execute(
+        "SELECT dueno_id FROM Taxistas WHERE id = ? AND activo = 1",
+        (taxista_id,),
+    ).fetchone()
+    if taxista is None or taxista["dueno_id"] != dueno["dueno_id"]:
+        raise ValueError("Permiso denegado: el taxista no pertenece a su flota.")
+
+    fecha_aprobacion = datetime.now().date().isoformat()
+    try:
+        cursor = conn.execute(
+            """
+            INSERT INTO Exoneraciones
+                (taxista_id, fecha, motivo, aprobado_por, fecha_aprobacion)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (taxista_id, fecha_texto, motivo, dueno_id, fecha_aprobacion),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError as exc:
+        conn.rollback()
+        if "UNIQUE" in str(exc).upper():
+            raise ValueError(
+                "Ya existe una exoneración para ese taxista y fecha."
+            ) from exc
+        raise
+    return cursor.lastrowid
+
+
+def _obtener_exoneracion_pendiente(conn, dueno_id, exoneracion_id):
+    """Devuelve la exoneración pendiente si pertenece a la flota del dueño."""
+    exoneracion = conn.execute(
+        """
+        SELECT e.id, e.aprobado_por, t.dueno_id AS taxista_dueno_id
+        FROM Exoneraciones e
+        JOIN Taxistas t ON t.id = e.taxista_id
+        WHERE e.id = ?
+        """,
+        (exoneracion_id,),
+    ).fetchone()
+    if exoneracion is None:
+        raise ValueError("Exoneración no encontrada.")
+    if exoneracion["aprobado_por"] is not None:
+        raise ValueError("La exoneración ya fue resuelta.")
+
+    dueno = conn.execute(
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ? AND activo = 1",
+        (dueno_id,),
+    ).fetchone()
+    if (
+        dueno is None
+        or dueno["rol"] != "DUENO"
+        or dueno["dueno_id"] != exoneracion["taxista_dueno_id"]
+    ):
+        raise ValueError("Permiso denegado: la exoneración no pertenece a su flota.")
+    return exoneracion
+
+
+def obtener_exoneraciones_pendientes(conn, dueno_id):
+    """Lista las exoneraciones pendientes de la flota del usuario dueño."""
+    dueno = conn.execute(
+        "SELECT dueno_id, rol FROM Usuarios WHERE id = ? AND activo = 1",
+        (dueno_id,),
+    ).fetchone()
+    if dueno is None or dueno["rol"] != "DUENO" or dueno["dueno_id"] is None:
+        raise ValueError("Permiso denegado: se requiere un usuario dueño activo.")
+
+    filas = conn.execute(
+        """
+        SELECT e.id, e.taxista_id, e.fecha, e.motivo,
+               t.nombre AS taxista_nombre, t.placa AS taxista_placa
+        FROM Exoneraciones e
+        JOIN Taxistas t ON t.id = e.taxista_id
+        WHERE e.aprobado_por IS NULL AND t.dueno_id = ?
+        ORDER BY e.fecha, e.id
+        """,
+        (dueno["dueno_id"],),
+    ).fetchall()
+    return [dict(fila) for fila in filas]
+
+
+def aprobar_exoneracion(conn, dueno_id, exoneracion_id):
+    """Aprueba una exoneración pendiente. `dueno_id` es el Usuarios.id del dueño."""
+    _obtener_exoneracion_pendiente(conn, dueno_id, exoneracion_id)
+
+    cursor = conn.execute(
+        """
+        UPDATE Exoneraciones
+        SET aprobado_por = ?, fecha_aprobacion = ?
+        WHERE id = ? AND aprobado_por IS NULL
+        """,
+        (dueno_id, datetime.now().date().isoformat(), exoneracion_id),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        raise ValueError("La exoneración ya fue resuelta.")
+    conn.commit()
+    return True
+
+
+def rechazar_exoneracion(conn, dueno_id, exoneracion_id):
+    """Rechaza una exoneración pendiente y la elimina de la lista de solicitudes."""
+    _obtener_exoneracion_pendiente(conn, dueno_id, exoneracion_id)
+
+    cursor = conn.execute(
+        "DELETE FROM Exoneraciones WHERE id = ? AND aprobado_por IS NULL",
+        (exoneracion_id,),
+    )
+    if cursor.rowcount != 1:
+        conn.rollback()
+        raise ValueError("La exoneración ya fue resuelta.")
+    conn.commit()
+    return True
+
+
 def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
     """Devuelve el estado del calendario de la flota del dueño a la fecha indicada."""
     fecha = datetime.strptime(fecha_actual, "%Y-%m-%d").date()
@@ -1139,6 +1651,9 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
             (taxista["id"], lunes.isoformat(), (lunes + timedelta(days=6)).isoformat()),
         ).fetchall()
         dias_libres = {fila["fecha_domingo"] for fila in solicitudes}
+        estados_exoneracion = _estados_exoneracion(
+            conn, taxista["id"], lunes, lunes + timedelta(days=6)
+        )
 
         ingreso = datetime.strptime(taxista["fecha_ingreso"], "%Y-%m-%d").date()
         dias = {}
@@ -1146,12 +1661,14 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
             dia = lunes + timedelta(days=i)
             clave = dia.isoformat()
 
-            if clave in dias_libres:
-                dias[nombre_dia] = "libre"
+            if clave in estados_exoneracion:
+                dias[nombre_dia] = estados_exoneracion[clave]
             elif dia > hoy:
-                dias[nombre_dia] = "gris"
+                dias[nombre_dia] = "futuro"
             elif dia < ingreso:
-                dias[nombre_dia] = "verde"
+                dias[nombre_dia] = "gris"
+            elif clave in dias_libres:
+                dias[nombre_dia] = "libre"
             elif dia.weekday() == 6:
                 en_paz_y_salvo = esta_paz_y_salvo(
                     conn, taxista["id"], lunes.isoformat()
@@ -1160,7 +1677,9 @@ def obtener_panel_calendario(conn, dueno_id, fecha_actual, hora_actual=None):
             else:
                 cuota = _cuota_vigente(cuotas, dia)
                 pagado = pagos_por_dia.get(clave, 0.0)
-                if pagado >= cuota:
+                if cuota <= 0:
+                    dias[nombre_dia] = "gris"
+                elif pagado > 0 and pagado >= cuota - EPSILON:
                     dias[nombre_dia] = "verde"
                 elif dia == hoy and hora_actual_dt < hora_tope:
                     dias[nombre_dia] = "amarillo"

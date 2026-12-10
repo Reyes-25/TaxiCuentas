@@ -10,12 +10,21 @@ from socketserver import ThreadingTCPServer
 from db import get_connection
 from flota import (
     aprobar_abono,
+    aprobar_exoneracion,
+    bloquear_taxista,
     cambiar_estado_dueno,
     cambiar_hora_tope,
     cambiar_tarifa,
+    configurar_flota_inicial,
     crear_invitacion_registro,
+    desbloquear_taxista,
+    eliminar_flota,
+    eliminar_taxista_permanente,
+    exonerar_dia,
     generar_invitacion_recuperacion,
     guardar_telefono_soporte,
+    obtener_exoneraciones_pendientes,
+    obtener_taxistas_bloqueados,
     obtener_invitacion,
     obtener_lista_duenos,
     obtener_abonos_pendientes,
@@ -25,7 +34,9 @@ from flota import (
     registrar_pago,
     registrar_taxista,
     rechazar_abono,
+    rechazar_exoneracion,
     solicitar_abono,
+    solicitar_exoneracion,
 )
 from seguridad import (
     generar_token,
@@ -35,9 +46,24 @@ from seguridad import (
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "static", "index.html")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+TIPOS_ESTATICOS = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+}
 DURACION_SESION_HORAS = 12
 PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
 RUTA_RESOLVER_ABONO = re.compile(r"^/api/abonos/(\d+)/(aprobar|rechazar)$")
+RUTA_RESOLVER_EXONERACION = re.compile(
+    r"^/api/exoneraciones/(\d+)/(aprobar|rechazar)$"
+)
+RUTA_ESTADO_TAXISTA = re.compile(r"^/api/taxistas/(\d+)/(bloquear|desbloquear)$")
+RUTA_ELIMINAR_TAXISTA = re.compile(r"^/api/taxistas/(\d+)$")
+RUTA_ELIMINAR_FLOTA = re.compile(r"^/api/flota/(\d+)$")
 
 
 class Manejador(BaseHTTPRequestHandler):
@@ -46,7 +72,7 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(cuerpo)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         if cuerpo:
@@ -77,16 +103,22 @@ class Manejador(BaseHTTPRequestHandler):
 
         if ruta.path == "/":
             self._servir_index()
+        elif ruta.path.startswith("/static/"):
+            self._servir_estatico(ruta.path[len("/static/"):])
         elif ruta.path == "/api/panel":
             self._servir_panel(ruta.query)
         elif ruta.path == "/api/duenos":
             self._servir_duenos()
+        elif ruta.path == "/api/taxistas/bloqueados":
+            self._servir_taxistas_bloqueados()
         elif ruta.path == "/api/invitacion":
             self._servir_invitacion(ruta.query)
         elif ruta.path == "/api/configuracion":
             self._servir_configuracion()
         elif ruta.path == "/api/abonos/pendientes":
             self._servir_abonos_pendientes()
+        elif ruta.path == "/api/exoneraciones/pendientes":
+            self._servir_exoneraciones_pendientes()
         elif ruta.path == "/api/sesion":
             self._servir_sesion()
         else:
@@ -96,6 +128,9 @@ class Manejador(BaseHTTPRequestHandler):
         ruta = urllib.parse.urlparse(self.path)
         if ruta.path == "/api/taxistas":
             self._crear_taxista()
+        elif RUTA_ESTADO_TAXISTA.match(ruta.path):
+            taxista_id, accion = RUTA_ESTADO_TAXISTA.match(ruta.path).groups()
+            self._cambiar_estado_taxista(int(taxista_id), accion)
         elif ruta.path == "/api/pagos":
             self._registrar_pago()
         elif ruta.path == "/api/login":
@@ -116,11 +151,31 @@ class Manejador(BaseHTTPRequestHandler):
             self._cambiar_tarifa()
         elif ruta.path == "/api/configuracion/hora-tope":
             self._cambiar_hora_tope()
+        elif ruta.path == "/api/configuracion/inicial":
+            self._configurar_flota_inicial()
         elif ruta.path == "/api/abonos":
             self._solicitar_abono()
         elif RUTA_RESOLVER_ABONO.match(ruta.path):
             solicitud_id, accion = RUTA_RESOLVER_ABONO.match(ruta.path).groups()
             self._resolver_abono(int(solicitud_id), accion)
+        elif ruta.path == "/api/exoneraciones":
+            self._solicitar_exoneracion()
+        elif RUTA_RESOLVER_EXONERACION.match(ruta.path):
+            exoneracion_id, accion = RUTA_RESOLVER_EXONERACION.match(
+                ruta.path
+            ).groups()
+            self._resolver_exoneracion(int(exoneracion_id), accion)
+        else:
+            self._enviar_json(404, {"error": "Ruta no encontrada"})
+
+    def do_DELETE(self):
+        ruta = urllib.parse.urlparse(self.path)
+        if RUTA_ELIMINAR_TAXISTA.match(ruta.path):
+            taxista_id = RUTA_ELIMINAR_TAXISTA.match(ruta.path).group(1)
+            self._eliminar_taxista_permanente(int(taxista_id))
+        elif RUTA_ELIMINAR_FLOTA.match(ruta.path):
+            dueno_id = RUTA_ELIMINAR_FLOTA.match(ruta.path).group(1)
+            self._eliminar_flota(int(dueno_id))
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -137,6 +192,25 @@ class Manejador(BaseHTTPRequestHandler):
             return
 
         self._enviar(200, contenido, "text/html; charset=utf-8")
+
+    def _servir_estatico(self, nombre):
+        nombre = urllib.parse.unquote(nombre)
+        extension = os.path.splitext(nombre)[1].lower()
+        # Solo imágenes ubicadas directamente en static/ (sin subcarpetas ni "..").
+        if (
+            not nombre
+            or nombre != os.path.basename(nombre)
+            or extension not in TIPOS_ESTATICOS
+        ):
+            self._enviar_json(404, {"error": "Ruta no encontrada"})
+            return
+        try:
+            with open(os.path.join(STATIC_DIR, nombre), "rb") as archivo:
+                contenido = archivo.read()
+        except OSError:
+            self._enviar_json(404, {"error": "Ruta no encontrada"})
+            return
+        self._enviar(200, contenido, TIPOS_ESTATICOS[extension])
 
     def _token_de_peticion(self):
         encabezado = self.headers.get("Authorization", "")
@@ -173,6 +247,7 @@ class Manejador(BaseHTTPRequestHandler):
                 SELECT
                     s.usuario_id AS id,
                     u.nombre_usuario,
+                    COALESCE(NULLIF(TRIM(u.nombre), ''), u.nombre_usuario) AS nombre_real,
                     u.rol,
                     u.dueno_id,
                     u.activo AS usuario_activo,
@@ -225,6 +300,8 @@ class Manejador(BaseHTTPRequestHandler):
                 "ok": True,
                 "id": usuario["id"],
                 "nombre_usuario": usuario["nombre_usuario"],
+                "nombre_real": usuario["nombre_real"],
+                "nombre": usuario["nombre_real"],
                 "rol": usuario["rol"],
                 "dueno_id": usuario["dueno_id"],
                 "dueno_nombre": usuario["dueno_nombre"],
@@ -349,6 +426,9 @@ class Manejador(BaseHTTPRequestHandler):
 
         conn = get_connection()
         try:
+            paga_dia_actual = datos.get("paga_dia_actual")
+            if not isinstance(paga_dia_actual, bool):
+                paga_dia_actual = None
             registrar_taxista(
                 conn,
                 usuario["id"],
@@ -364,9 +444,83 @@ class Manejador(BaseHTTPRequestHandler):
                 anio=datos.get("anio"),
                 cupo=datos.get("cupo"),
                 direccion=datos.get("direccion"),
+                paga_dia_actual=paga_dia_actual,
             )
             self._enviar_json(
                 201, {"ok": True, "mensaje": "Taxista registrado correctamente."}
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _servir_taxistas_bloqueados(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            taxistas = obtener_taxistas_bloqueados(conn, usuario["dueno_id"])
+            self._enviar_json(200, {"ok": True, "taxistas": taxistas})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _cambiar_estado_taxista(self, taxista_id, accion):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            if accion == "bloquear":
+                bloquear_taxista(conn, usuario["dueno_id"], taxista_id)
+                mensaje = "Taxista bloqueado correctamente."
+            else:
+                desbloquear_taxista(conn, usuario["dueno_id"], taxista_id)
+                mensaje = "Taxista desbloqueado correctamente."
+            self._enviar_json(200, {"ok": True, "mensaje": mensaje})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _eliminar_taxista_permanente(self, taxista_id):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            eliminar_taxista_permanente(conn, usuario["dueno_id"], taxista_id)
+            self._enviar_json(
+                200, {"ok": True, "mensaje": "Taxista eliminado permanentemente."}
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _eliminar_flota(self, dueno_id):
+        usuario = self._requerir_sesion(("SUPER_ADMIN",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            eliminar_flota(conn, dueno_id)
+            self._enviar_json(
+                200, {"ok": True, "mensaje": "Flota eliminada correctamente."}
             )
         except (TypeError, ValueError) as exc:
             self._enviar_json(400, {"ok": False, "error": str(exc)})
@@ -449,6 +603,124 @@ class Manejador(BaseHTTPRequestHandler):
             self._enviar_json(
                 200,
                 {"ok": True, "id": solicitud_id, "estado": estado, "mensaje": mensaje},
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _servir_exoneraciones_pendientes(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            exoneraciones = obtener_exoneraciones_pendientes(conn, usuario["id"])
+            self._enviar_json(200, {"ok": True, "exoneraciones": exoneraciones})
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _solicitar_exoneracion(self):
+        usuario = self._requerir_sesion(("DUENO", "COBRADOR"))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        try:
+            taxista_id = int(datos["taxista_id"])
+        except (KeyError, TypeError, ValueError):
+            self._enviar_json(
+                400, {"ok": False, "error": "Se requiere un taxista_id numerico."}
+            )
+            return
+
+        conn = get_connection()
+        try:
+            taxista = conn.execute(
+                "SELECT dueno_id FROM Taxistas WHERE id = ? AND activo = 1",
+                (taxista_id,),
+            ).fetchone()
+            if taxista is None:
+                self._enviar_json(
+                    404, {"ok": False, "error": "Taxista no encontrado."}
+                )
+                return
+            if taxista["dueno_id"] != usuario["dueno_id"]:
+                self._enviar_json(
+                    403,
+                    {
+                        "ok": False,
+                        "error": "No puede justificar días de otra flota.",
+                    },
+                )
+                return
+
+            if usuario["rol"] == "DUENO":
+                exoneracion_id = exonerar_dia(
+                    conn,
+                    usuario["id"],
+                    taxista_id,
+                    datos.get("fecha"),
+                    datos.get("motivo"),
+                )
+                estado = "APROBADA"
+                mensaje = "Día exonerado correctamente."
+            else:
+                exoneracion_id = solicitar_exoneracion(
+                    conn, taxista_id, datos.get("fecha"), datos.get("motivo")
+                )
+                estado = "PENDIENTE"
+                mensaje = "Solicitud de exoneración enviada al dueño."
+            self._enviar_json(
+                201,
+                {
+                    "ok": True,
+                    "id": exoneracion_id,
+                    "estado": estado,
+                    "mensaje": mensaje,
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _resolver_exoneracion(self, exoneracion_id, accion):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        conn = get_connection()
+        try:
+            if accion == "aprobar":
+                aprobar_exoneracion(conn, usuario["id"], exoneracion_id)
+                estado, mensaje = (
+                    "APROBADA",
+                    "Exoneración aprobada. El día ya no genera deuda.",
+                )
+            else:
+                rechazar_exoneracion(conn, usuario["id"], exoneracion_id)
+                estado, mensaje = "RECHAZADA", "Exoneración rechazada."
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "id": exoneracion_id,
+                    "estado": estado,
+                    "mensaje": mensaje,
+                },
             )
         except (TypeError, ValueError) as exc:
             self._enviar_json(400, {"ok": False, "error": str(exc)})
@@ -540,6 +812,7 @@ class Manejador(BaseHTTPRequestHandler):
                 SELECT
                     u.id,
                     u.nombre_usuario,
+                    COALESCE(NULLIF(TRIM(u.nombre), ''), u.nombre_usuario) AS nombre_real,
                     u.rol,
                     u.dueno_id,
                     u.contrasena_hash,
@@ -586,6 +859,8 @@ class Manejador(BaseHTTPRequestHandler):
                     "token": token,
                     "id": fila["id"],
                     "nombre_usuario": fila["nombre_usuario"],
+                    "nombre_real": fila["nombre_real"],
+                    "nombre": fila["nombre_real"],
                     "rol": fila["rol"],
                     "dueno_id": fila["dueno_id"],
                     "dueno_nombre": fila["dueno_nombre"],
@@ -623,6 +898,7 @@ class Manejador(BaseHTTPRequestHandler):
                 datos.get("nombre_usuario"),
                 datos.get("contrasena"),
                 datos.get("telefono"),
+                datos.get("nombre"),
             )
             self._enviar_json(
                 201,
@@ -804,6 +1080,46 @@ class Manejador(BaseHTTPRequestHandler):
                 {
                     "ok": True,
                     "mensaje": "Hora tope actualizada.",
+                    **resultado,
+                },
+            )
+        except (TypeError, ValueError) as exc:
+            self._enviar_json(400, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._enviar_json(500, {"ok": False, "error": str(exc)})
+        finally:
+            conn.close()
+
+    def _configurar_flota_inicial(self):
+        usuario = self._requerir_sesion(("DUENO",))
+        if usuario is None:
+            return
+
+        datos = self._leer_json()
+        if datos is None:
+            return
+
+        conn = get_connection()
+        try:
+            nombre_flota = datos.get("nombre_flota", datos.get("nombre"))
+            tarifa = datos.get("tarifa")
+            hora_tope = datos.get("hora_tope")
+            whatsapp_soporte = datos.get(
+                "whatsapp_soporte", datos.get("telefono_soporte")
+            )
+            resultado = configurar_flota_inicial(
+                conn,
+                usuario["dueno_id"],
+                nombre_flota,
+                tarifa,
+                hora_tope,
+                whatsapp_soporte,
+            )
+            self._enviar_json(
+                200,
+                {
+                    "ok": True,
+                    "mensaje": "Configuración inicial guardada.",
                     **resultado,
                 },
             )

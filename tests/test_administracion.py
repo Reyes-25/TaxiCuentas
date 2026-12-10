@@ -26,9 +26,9 @@ class TestAdministracion(unittest.TestCase):
         self.conn = db.get_connection(":memory:")
         self.conn.executescript(db.ESQUEMA)
         self.admin_id = self._insertar(
-            "INSERT INTO Usuarios (nombre_usuario, contrasena_hash, rol) "
-            "VALUES (?, ?, 'SUPER_ADMIN')",
-            ("admin", hashear_contrasena("admin123")),
+            "INSERT INTO Usuarios (nombre_usuario, nombre, contrasena_hash, rol) "
+            "VALUES (?, ?, ?, 'SUPER_ADMIN')",
+            ("admin", "Admin Test", hashear_contrasena("admin123")),
         )
 
     def tearDown(self):
@@ -49,15 +49,16 @@ class TestAdministracion(unittest.TestCase):
             "flota-uno",
             "clave123",
             "50761111111",
+            nombre="Dueno Test",
         )
         return invitacion, resultado
 
     def test_solo_puede_existir_un_superadmin(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute(
-                "INSERT INTO Usuarios (nombre_usuario, contrasena_hash, rol) "
-                "VALUES (?, ?, 'SUPER_ADMIN')",
-                ("otro-admin", "hash"),
+                "INSERT INTO Usuarios (nombre_usuario, nombre, contrasena_hash, rol) "
+                "VALUES (?, ?, ?, 'SUPER_ADMIN')",
+                ("otro-admin", "Otro Admin", "hash"),
             )
 
     def test_invitacion_registro_crea_cuenta_dueno(self):
@@ -187,6 +188,10 @@ class TestAdministracion(unittest.TestCase):
             **DATOS_TAXISTA,
         )
         taxista_id = self.conn.execute("SELECT id FROM Taxistas").fetchone()["id"]
+        self.conn.execute(
+            "UPDATE Taxistas SET fecha_ingreso = ? WHERE id = ?",
+            ("2026-11-30", taxista_id),
+        )
         fecha = datetime.now().date().isoformat()
         self.conn.execute(
             "INSERT INTO HistorialCuotas "
