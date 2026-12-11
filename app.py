@@ -56,7 +56,6 @@ TIPOS_ESTATICOS = {
     ".ico": "image/x-icon",
 }
 DURACION_SESION_HORAS = 12
-PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
 RUTA_RESOLVER_ABONO = re.compile(r"^/api/abonos/(\d+)/(aprobar|rechazar)$")
 RUTA_RESOLVER_EXONERACION = re.compile(
     r"^/api/exoneraciones/(\d+)/(aprobar|rechazar)$"
@@ -1136,9 +1135,10 @@ class Servidor(ThreadingTCPServer):
 
 
 def main():
-    direccion = ("", PUERTO)
+    puerto = int(os.environ.get("PORT", 8000))
+    direccion = ("", puerto)
     with Servidor(direccion, Manejador) as servidor:
-        print(f"Servidor iniciado en http://localhost:{PUERTO}")
+        print(f"Servidor iniciado en http://localhost:{puerto}")
         servidor.serve_forever()
 
 
