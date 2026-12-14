@@ -8,7 +8,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
 
-from db import get_connection
+from db import get_connection, inicializar_db
 from flota import (
     aprobar_abono,
     aprobar_exoneracion,
@@ -1175,6 +1175,7 @@ class Servidor(ThreadingTCPServer):
 
 
 def main():
+    inicializar_db()
     puerto = int(os.environ.get("PORT", 8000))
     direccion = ("", puerto)
     with Servidor(direccion, Manejador) as servidor:
