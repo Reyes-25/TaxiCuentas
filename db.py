@@ -138,6 +138,11 @@ CREATE TABLE IF NOT EXISTS ConfiguracionGlobal (
     valor TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS EstadoSistema (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    ultima_actualizacion TEXT
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_unico_superadmin
 ON Usuarios(rol) WHERE rol = 'SUPER_ADMIN';
 """
@@ -155,6 +160,13 @@ def inicializar_db(db_path=DB_PATH):
     conn = get_connection(db_path)
     try:
         conn.executescript(ESQUEMA)
+        conn.execute(
+            """
+            INSERT INTO EstadoSistema (id, ultima_actualizacion)
+            VALUES (1, datetime('now'))
+            ON CONFLICT(id) DO NOTHING
+            """
+        )
         conn.commit()
     finally:
         conn.close()
