@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from socketserver import ThreadingTCPServer
@@ -56,7 +57,6 @@ TIPOS_ESTATICOS = {
     ".ico": "image/x-icon",
 }
 DURACION_SESION_HORAS = 12
-PUERTO = int(os.environ.get("TAXICUENTAS_PORT", "8000"))
 RUTA_RESOLVER_ABONO = re.compile(r"^/api/abonos/(\d+)/(aprobar|rechazar)$")
 RUTA_RESOLVER_EXONERACION = re.compile(
     r"^/api/exoneraciones/(\d+)/(aprobar|rechazar)$"
@@ -121,6 +121,8 @@ class Manejador(BaseHTTPRequestHandler):
             self._servir_exoneraciones_pendientes()
         elif ruta.path == "/api/sesion":
             self._servir_sesion()
+        elif ruta.path == "/api/eventos":
+            self._servir_eventos()
         else:
             self._enviar_json(404, {"error": "Ruta no encontrada"})
 
@@ -1130,15 +1132,53 @@ class Manejador(BaseHTTPRequestHandler):
         finally:
             conn.close()
 
+    def _servir_eventos(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "keep-alive")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+
+        ultima = None
+        inicial = True
+        try:
+            while True:
+                conn = get_connection()
+                try:
+                    fila = conn.execute(
+                        "SELECT ultima_actualizacion FROM EstadoSistema WHERE id = 1"
+                    ).fetchone()
+                    actual = fila["ultima_actualizacion"] if fila else None
+                finally:
+                    conn.close()
+
+                if inicial:
+                    ultima = actual
+                    inicial = False
+                    mensaje = b": keep-alive\n\n"
+                elif actual != ultima:
+                    ultima = actual
+                    mensaje = b"data: cambio\n\n"
+                else:
+                    mensaje = b": keep-alive\n\n"
+
+                self.wfile.write(mensaje)
+                self.wfile.flush()
+                time.sleep(2)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
+            return
+
 
 class Servidor(ThreadingTCPServer):
     allow_reuse_address = True
 
 
 def main():
-    direccion = ("", PUERTO)
+    puerto = int(os.environ.get("PORT", 8000))
+    direccion = ("", puerto)
     with Servidor(direccion, Manejador) as servidor:
-        print(f"Servidor iniciado en http://localhost:{PUERTO}")
+        print(f"Servidor iniciado en http://localhost:{puerto}")
         servidor.serve_forever()
 
 

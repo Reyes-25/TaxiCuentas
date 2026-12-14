@@ -10,6 +10,13 @@ EPSILON = 1e-9
 MOTIVO_ACUERDO_REGISTRO_TARDIO = "Acuerdo de registro tardío"
 
 
+def marcar_cambio(conn):
+    conn.execute(
+        "UPDATE EstadoSistema SET ultima_actualizacion = datetime('now') WHERE id = 1"
+    )
+    conn.commit()
+
+
 def _expira_en(horas):
     return (datetime.now(timezone.utc) + timedelta(hours=horas)).strftime(
         "%Y-%m-%d %H:%M:%S"
@@ -217,6 +224,7 @@ def registrar_pago(
             (taxista_id, usuario_id, fecha_asignada, monto_asignado),
         )
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 
@@ -811,6 +819,7 @@ def bloquear_taxista(conn, dueno_id, taxista_id):
         conn.rollback()
         raise ValueError("Taxista no encontrado en su flota.")
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 
@@ -834,6 +843,7 @@ def desbloquear_taxista(conn, dueno_id, taxista_id):
         conn.rollback()
         raise ValueError("Taxista no encontrado en su flota.")
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 
@@ -875,6 +885,7 @@ def eliminar_taxista_permanente(conn, dueno_id, taxista_id):
             conn.rollback()
             raise ValueError("Taxista no encontrado en su flota.")
         conn.commit()
+        marcar_cambio(conn)
     except Exception:
         conn.rollback()
         raise
@@ -1050,6 +1061,7 @@ def configurar_flota_inicial(
         conn.rollback()
         raise
 
+    marcar_cambio(conn)
     return {
         "dueno_id": dueno_id,
         "nombre_flota": nombre_flota,
@@ -1296,6 +1308,7 @@ def solicitar_abono(conn, cobrador_id, taxista_id, monto):
         (taxista_id, cobrador_id, monto, datetime.now().date().isoformat()),
     )
     conn.commit()
+    marcar_cambio(conn)
     return cursor.lastrowid
 
 
@@ -1389,6 +1402,7 @@ def aprobar_abono(conn, dueno_id, solicitud_id):
             fecha_cuota,
             solicitud["monto"],
         )
+        marcar_cambio(conn)
     except Exception:
         conn.rollback()
         raise
@@ -1413,6 +1427,7 @@ def rechazar_abono(conn, dueno_id, solicitud_id):
         conn.rollback()
         raise ValueError("La solicitud de abono ya fue resuelta.")
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 
@@ -1436,6 +1451,7 @@ def solicitar_exoneracion(conn, taxista_id, fecha, motivo):
             (taxista_id, fecha_texto, motivo),
         )
         conn.commit()
+        marcar_cambio(conn)
     except sqlite3.IntegrityError as exc:
         conn.rollback()
         if "UNIQUE" in str(exc).upper():
@@ -1479,6 +1495,7 @@ def exonerar_dia(conn, dueno_id, taxista_id, fecha, motivo):
             (taxista_id, fecha_texto, motivo, dueno_id, fecha_aprobacion),
         )
         conn.commit()
+        marcar_cambio(conn)
     except sqlite3.IntegrityError as exc:
         conn.rollback()
         if "UNIQUE" in str(exc).upper():
@@ -1557,6 +1574,7 @@ def aprobar_exoneracion(conn, dueno_id, exoneracion_id):
         conn.rollback()
         raise ValueError("La exoneración ya fue resuelta.")
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 
@@ -1572,6 +1590,7 @@ def rechazar_exoneracion(conn, dueno_id, exoneracion_id):
         conn.rollback()
         raise ValueError("La exoneración ya fue resuelta.")
     conn.commit()
+    marcar_cambio(conn)
     return True
 
 

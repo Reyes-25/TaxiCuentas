@@ -685,6 +685,47 @@
       border-color: rgba(255, 59, 78, 0.5);
     }
 
+    .toast-contenedor {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+      display: grid;
+      gap: 10px;
+      width: min(320px, calc(100vw - 36px));
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 12px 14px;
+      color: var(--texto);
+      background: rgba(20, 20, 20, 0.96);
+      border: 1px solid var(--amarillo);
+      border-left: 4px solid var(--amarillo);
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.exito {
+      border-color: #39b56f;
+      border-left-color: #39b56f;
+    }
+
+    .toast.error {
+      border-color: #ff5a6a;
+      border-left-color: #ff5a6a;
+    }
+
     #modal-overlay {
       position: fixed;
       inset: 0;
@@ -1578,6 +1619,7 @@
     </div>
   </div>
 
+  <div id="toastContenedor" class="toast-contenedor" aria-live="polite" aria-atomic="true"></div>
   <div id="modal-overlay" class="modal-oculto" aria-hidden="true">
     <div class="modal-contenido" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-describedby="modal-mensaje">
       <h3 id="modal-titulo"></h3>
@@ -1899,6 +1941,8 @@
     let abonoFechaCuota = null;
     const mensajeRol = document.getElementById("mensajeRol");
     const subtituloMarca = document.getElementById("subtituloMarca");
+    const toastContenedor = document.getElementById("toastContenedor");
+    let eventSourcePanel = null;
     const splashScreen = document.getElementById("splashScreen");
     const adminBarra = document.getElementById("adminBarra");
     const btnNuevoDueno = document.getElementById("btnNuevoDueno");
@@ -2264,6 +2308,51 @@
       return Number(sesion.duenoId) || 1;
     }
 
+    function mostrarToast(mensaje, tipo = "exito") {
+      const toast = document.createElement("div");
+      toast.className = `toast ${tipo === "error" ? "error" : "exito"}`;
+      toast.textContent = mensaje;
+      toastContenedor.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.add("visible");
+      });
+      window.setTimeout(() => {
+        toast.classList.remove("visible");
+        window.setTimeout(() => toast.remove(), 220);
+      }, 3000);
+    }
+
+    function cerrarEventosPanel() {
+      if (eventSourcePanel) {
+        eventSourcePanel.close();
+        eventSourcePanel = null;
+      }
+    }
+
+    function iniciarEventosPanel() {
+      cerrarEventosPanel();
+      if (!sesion.token || (sesion.rol !== "DUENO" && sesion.rol !== "COBRADOR")) {
+        return;
+      }
+      try {
+        eventSourcePanel = new EventSource("/api/eventos");
+      } catch (error) {
+        return;
+      }
+      eventSourcePanel.onmessage = (evento) => {
+        if (evento.data === "cambio") {
+          cargarPanel(duenoPanelActual());
+          if (sesion.rol === "DUENO") {
+            cargarAbonosPendientes();
+            cargarExoneracionesPendientes();
+          }
+        }
+      };
+      eventSourcePanel.onerror = () => {
+        // EventSource reconecta automáticamente.
+      };
+    }
+
     // Guarda la identidad que devuelve el backend. `datos.nombre` quedará listo para
     // el nombre real del usuario; mientras no exista se usa `nombre_usuario`.
     function guardarIdentidad(datos) {
@@ -2352,9 +2441,11 @@
         cargarAbonosPendientes();
         cargarExoneracionesPendientes();
       }
+      iniciarEventosPanel();
     }
 
     function mostrarLogin() {
+      cerrarEventosPanel();
       panelApp.classList.add("oculto");
       pantallaRegistro.classList.add("oculto");
       pantallaLogin.classList.remove("oculto");
@@ -2377,6 +2468,7 @@
     }
 
     function limpiarSesion() {
+      cerrarEventosPanel();
       sessionStorage.removeItem("rol");
       sessionStorage.removeItem("dueno_id");
       sessionStorage.removeItem("usuario_id");
@@ -2992,10 +3084,10 @@
         }
         cerrarModalAbono();
         if (sesion.rol === "DUENO") {
-          mostrarModal("Abono registrado", "El abono se registró como pago.", null);
+          mostrarToast("Abono registrado como pago.", "exito");
           await cargarPanel(duenoPanelActual());
         } else {
-          mostrarModal("Abono solicitado", "Solicitud enviada al dueño para aprobación.", null);
+          mostrarToast("Solicitud de abono enviada al dueño.", "exito");
         }
       } catch (error) {
         errorAbono.textContent = error.message;
@@ -3016,10 +3108,10 @@
               return;
             }
             if (sesion.rol === "DUENO") {
-              mostrarModal("Deuda cobrada", "La deuda total se registró como pago.", null);
+              mostrarToast("Deuda total registrada como pago.", "exito");
               await cargarPanel(duenoPanelActual());
             } else {
-              mostrarModal("Cobro solicitado", "Solicitud enviada al dueño para aprobación.", null);
+              mostrarToast("Solicitud de cobro enviada al dueño.", "exito");
             }
           } catch (error) {
             mostrarModal("Error", `No se pudo cobrar la deuda: ${error.message}`, null);
@@ -3310,12 +3402,11 @@
         }
         const esDueno = sesion.rol === "DUENO";
         cerrarModalExoneracion();
-        mostrarModal(
-          esDueno ? "Día exonerado" : "Exoneración solicitada",
+        mostrarToast(
           datos.mensaje || (esDueno
-            ? "El día fue exonerado correctamente."
-            : "La solicitud quedó pendiente de aprobación."),
-          null
+            ? "Día exonerado correctamente."
+            : "Solicitud de exoneración enviada al dueño."),
+          "exito"
         );
         if (esDueno) {
           await cargarPanel(duenoPanelActual());
@@ -3552,7 +3643,7 @@
               throw new Error(resultado.error || `Error del servidor: ${respuesta.status}`);
             }
 
-            mostrarModal("Pago registrado", "El pago se registró correctamente.", null);
+            mostrarToast("Pago registrado correctamente.", "exito");
             await cargarPanel(duenoPanelActual());
           } catch (error) {
             mostrarModal(
